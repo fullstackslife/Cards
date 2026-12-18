@@ -109,8 +109,14 @@ export function FeedStatus({ meta, cardCount, needsCompsCount }: Props) {
         {!empty && needsCompsCount > 0 ? (
           <>
             {' '}
-            · {needsCompsCount} row{needsCompsCount === 1 ? '' : 's'} still need eBay CGC comps
-            (paste in Check on eBay).
+            · {needsCompsCount} card{needsCompsCount === 1 ? '' : 's'} still need pasted eBay CGC
+            comps — use Today&apos;s list (not the full table).
+          </>
+        ) : null}
+        {sample ? (
+          <>
+            {' '}
+            Sample prices and “plays” are illustrative only — do not buy from them.
           </>
         ) : null}
       </p>

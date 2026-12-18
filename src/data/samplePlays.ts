@@ -1,13 +1,13 @@
 import type { CardPlay } from './types'
 
-/** Labeled sample comps — replace with a live JSON feed once the client picks a source. */
+/**
+ * DEMO ONLY — fake comps for offline UI checks when plays.json is missing.
+ * Never treat these as Mark’s buy list; live Pages must ship public/data/plays.json.
+ */
 export const SAMPLE_AS_OF = '2026-03-17'
 export const DATA_MODE: 'sample' | 'live' = 'sample'
 
-/**
- * Sample bias: low-cost raw with CGC 9 floor coverage and 10/Pristine upside ≥ 2× investment.
- * Example: $5 raw + $11 grade = $16 investment → CGC 9 ≥ $16, 10/Pristine ≥ $32.
- */
+/** Illustrative numbers only — not real eBay last sold. */
 export const samplePlays: CardPlay[] = [
   {
     id: 'sv5-215',
@@ -17,20 +17,20 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 5,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
-      { price: 18, soldAt: '2026-03-14', title: 'Iron Valiant ex SIR CGC 9' },
-      { price: 16, soldAt: '2026-03-06', title: 'Paradox Rift Iron Valiant CGC 9' },
+      { price: 18, soldAt: '2026-03-14', title: 'DEMO Iron Valiant ex SIR CGC 9' },
+      { price: 16, soldAt: '2026-03-06', title: 'DEMO Paradox Rift Iron Valiant CGC 9' },
     ],
     cgc10: [
-      { price: 38, soldAt: '2026-03-15', title: 'Iron Valiant ex SIR CGC 10' },
-      { price: 35, soldAt: '2026-03-08', title: 'Paradox Rift Iron Valiant CGC 10' },
+      { price: 38, soldAt: '2026-03-15', title: 'DEMO Iron Valiant ex SIR CGC 10' },
+      { price: 35, soldAt: '2026-03-08', title: 'DEMO Paradox Rift Iron Valiant CGC 10' },
     ],
     pristine: [
-      { price: 70, soldAt: '2026-03-10', title: 'Iron Valiant ex CGC Pristine' },
+      { price: 70, soldAt: '2026-03-10', title: 'DEMO Iron Valiant ex CGC Pristine' },
     ],
-    notes: 'Client-style low raw: $5 + $11 = $16; CGC 9 covers floor',
+    notes: 'DEMO ONLY — not a real play',
   },
   {
     id: 'sv7-167',
@@ -40,7 +40,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 8,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 22, soldAt: '2026-03-12', title: 'Lacey SIR CGC 9 Stellar Crown' },
@@ -62,7 +62,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 4,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 14, soldAt: '2026-03-11', title: 'Seismic Toss IR CGC 9' },
@@ -84,7 +84,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 42,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 55, soldAt: '2026-03-12', title: 'Charizard ex 199 CGC 9' },
@@ -107,7 +107,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 18,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 32, soldAt: '2026-03-10', title: 'Latias ex 217 CGC 9' },
@@ -130,7 +130,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 78,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 95, soldAt: '2026-03-13', title: 'Pikachu ex 238 CGC 9 Surging Sparks' },
@@ -154,7 +154,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 12,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 28, soldAt: '2026-03-12', title: 'Iono SIR 254 CGC 9' },
@@ -178,7 +178,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 22,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 24, soldAt: '2026-03-10', title: 'Grafaiai IR CGC 9' },
@@ -201,7 +201,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 95,
-    rawSource: 'TCGPlayer Near Mint (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 110, soldAt: '2026-03-11', title: 'Mew ex 193 CGC 9 Pokemon 151' },
@@ -225,7 +225,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'JP',
     rawPrice: 15,
-    rawSource: 'TCGPlayer Near Mint JP approx (sample)',
+    rawSource: 'DEMO — not live TCGPlayer',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 28, soldAt: '2026-03-12', title: 'JP Pikachu SAR CGC 9' },

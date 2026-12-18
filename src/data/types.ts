@@ -22,6 +22,10 @@ export interface CardPlay {
   cgc10: SoldComp[]
   pristine: SoldComp[]
   notes?: string
+  /** TCGPlayer product id for a working buy link. */
+  tcgPlayerProductId?: number
+  tcgPlayerUrl?: string
+  rarity?: string
 }
 
 export interface RawPriceRange {
