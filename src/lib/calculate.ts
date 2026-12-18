@@ -33,24 +33,26 @@ export function metricsFor(
   card: CardPlay,
   grade: GradeLabel,
   costs: CostAssumptions,
-): PlayMetrics | null {
+): PlayMetrics {
   const comps = compsForGrade(card, grade)
   const upsideSold = lastSold(comps)
-  if (!upsideSold) return null
-
-  const gradedPrice = upsideSold.price
-  const lastSoldAt = upsideSold.soldAt
   const investment = investmentFor(card, costs)
   const cgc9Sold = lastSold(card.cgc9)
   const cgc9Value = cgc9Sold?.price ?? 0
   const cgc9SaleCount = card.cgc9.length
   const floorOk = cgc9Sold != null && cgc9Value >= investment
-  const upsideMultiple = investment > 0 ? gradedPrice / investment : 0
+  const needsCgcComps = !upsideSold || !cgc9Sold
+
+  const gradedPrice = upsideSold?.price ?? 0
+  const lastSoldAt = upsideSold?.soldAt ?? ''
+  const upsideMultiple =
+    upsideSold && investment > 0 ? gradedPrice / investment : 0
   const feesOnSale = gradedPrice * (costs.marketplaceFeePct / 100)
   const netProceeds = gradedPrice - feesOnSale
-  const edge = netProceeds - investment
-  const roiPct = investment > 0 ? (edge / investment) * 100 : 0
+  const edge = upsideSold ? netProceeds - investment : 0
+  const roiPct = upsideSold && investment > 0 ? (edge / investment) * 100 : 0
   const isPlay =
+    !needsCgcComps &&
     comps.length >= costs.minGradedSales &&
     floorOk &&
     upsideMultiple >= costs.minUpsideMultiple
@@ -71,6 +73,7 @@ export function metricsFor(
     edge,
     roiPct,
     isPlay,
+    needsCgcComps,
   }
 }
 
@@ -82,12 +85,15 @@ export function buildPlayboard(
   const rows: PlayMetrics[] = []
   for (const card of cards) {
     for (const grade of grades) {
-      const m = metricsFor(card, grade, costs)
-      if (m) rows.push(m)
+      rows.push(metricsFor(card, grade, costs))
     }
   }
   return rows.sort((a, b) => {
     if (a.isPlay !== b.isPlay) return a.isPlay ? -1 : 1
+    if (a.needsCgcComps !== b.needsCgcComps) return a.needsCgcComps ? 1 : -1
+    if (a.needsCgcComps && b.needsCgcComps) {
+      return a.card.rawPrice - b.card.rawPrice
+    }
     return b.upsideMultiple - a.upsideMultiple
   })
 }

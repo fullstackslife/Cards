@@ -65,4 +65,12 @@ export interface PlayMetrics {
   roiPct: number
   /** floorOk AND upsideMultiple >= minUpsideMultiple (and enough comps) */
   isPlay: boolean
+  /** True when CGC 9 / upside comps are missing — raw scan still useful via eBay links. */
+  needsCgcComps: boolean
+}
+
+export interface PlaysFeedMeta {
+  updatedAt?: string
+  sourceLabel: string
+  mode: 'sample' | 'live'
 }
