@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Assumptions } from './components/Assumptions'
+import { CandidateQueue } from './components/CandidateQueue'
+import { FeedStatus } from './components/FeedStatus'
 import { PlayTable } from './components/PlayTable'
 import { loadPlays } from './data/loadPlays'
-import type { CardPlay, CostAssumptions, GradeLabel, RawPriceRange } from './data/types'
+import type {
+  CardPlay,
+  CompOverride,
+  CompOverridesMap,
+  CostAssumptions,
+  GradeLabel,
+  RawPriceRange,
+  ViewMode,
+} from './data/types'
 import { buildPlayboard, DEFAULT_COSTS, money, multiple } from './lib/calculate'
+import {
+  applyAllOverrides,
+  clearCompOverride,
+  loadCompOverrides,
+  saveCompOverrides,
+  upsertCompOverride,
+} from './lib/compOverrides'
 
 const DEFAULT_RAW_RANGE: RawPriceRange = { min: 0, max: 100 }
-
-function formatUpdatedAt(iso?: string): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('en-US', {
-    timeZone: 'America/New_York',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
-}
 
 export default function App() {
   const [plays, setPlays] = useState<CardPlay[]>([])
@@ -26,9 +32,9 @@ export default function App() {
   const [costs, setCosts] = useState<CostAssumptions>(DEFAULT_COSTS)
   const [rawRange, setRawRange] = useState<RawPriceRange>(DEFAULT_RAW_RANGE)
   const [query, setQuery] = useState('')
-  // Default off so TCGCSV-only feeds (no graded comps yet) are still browsable.
-  const [playsOnly, setPlaysOnly] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>('candidates')
   const [grades, setGrades] = useState<GradeLabel[]>(['CGC 10', 'CGC Pristine'])
+  const [overrides, setOverrides] = useState<CompOverridesMap>(() => loadCompOverrides())
 
   useEffect(() => {
     let cancelled = false
@@ -38,11 +44,33 @@ export default function App() {
       setMode(result.mode)
       setSourceLabel(result.sourceLabel)
       setUpdatedAt(result.updatedAt)
+      // Live TCGCSV feeds rarely have graded comps — default to candidate queue.
+      if (result.mode === 'live') {
+        const needs = result.plays.filter(
+          (c) => c.cgc9.length === 0 || (c.cgc10.length === 0 && c.pristine.length === 0),
+        ).length
+        setViewMode(needs > result.plays.length * 0.5 ? 'candidates' : 'all')
+      } else {
+        setViewMode('all')
+      }
     })
     return () => {
       cancelled = true
     }
   }, [])
+
+  const persistOverrides = (next: CompOverridesMap) => {
+    setOverrides(next)
+    saveCompOverrides(next)
+  }
+
+  const handleSaveOverride = (cardId: string, patch: CompOverride) => {
+    persistOverrides(upsertCompOverride(overrides, cardId, patch))
+  }
+
+  const handleClearOverride = (cardId: string) => {
+    persistOverrides(clearCompOverride(overrides, cardId))
+  }
 
   const filteredCards = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -59,15 +87,35 @@ export default function App() {
     })
   }, [plays, query, rawRange])
 
+  const cardsWithOverrides = useMemo(
+    () => applyAllOverrides(filteredCards, overrides),
+    [filteredCards, overrides],
+  )
+
   const rows = useMemo(
-    () => buildPlayboard(filteredCards, costs, grades),
-    [filteredCards, costs, grades],
+    () => buildPlayboard(cardsWithOverrides, costs, grades, overrides),
+    [cardsWithOverrides, costs, grades, overrides],
   )
 
   const playCount = rows.filter((r) => r.isPlay).length
   const needsCompsCount = rows.filter((r) => r.needsCgcComps).length
+  const candidateRows = useMemo(
+    () =>
+      rows
+        .filter((r) => r.needsCgcComps)
+        .sort(
+          (a, b) =>
+            a.investment - b.investment || a.card.rawPrice - b.card.rawPrice,
+        ),
+    [rows],
+  )
+  const candidateCardCount = useMemo(() => {
+    const ids = new Set(candidateRows.map((r) => r.card.id))
+    return ids.size
+  }, [candidateRows])
+
   const best = rows.find((r) => r.isPlay) ?? rows.find((r) => !r.needsCgcComps) ?? rows[0]
-  const updatedLabel = formatUpdatedAt(updatedAt)
+  const overrideCount = Object.keys(overrides).length
 
   const toggleGrade = (grade: GradeLabel) => {
     setGrades((prev) => {
@@ -81,7 +129,7 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
-      <header className="rise mb-10">
+      <header className="rise mb-8">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--slab)]">
             Slab Edge
@@ -95,9 +143,9 @@ export default function App() {
           >
             {mode === 'sample' ? 'Sample data' : 'Live feed'}
           </span>
-          {updatedLabel && mode === 'live' && (
-            <span className="rounded-full border border-[var(--line)] bg-white/50 px-2.5 py-1 text-[11px] text-[var(--muted)]">
-              Updated {updatedLabel} ET
+          {overrideCount > 0 && (
+            <span className="rounded-full border border-[var(--edge)]/40 bg-[var(--edge)]/20 px-2.5 py-1 text-[11px] font-medium text-[#6b5420]">
+              {overrideCount} pasted override{overrideCount === 1 ? '' : 's'}
             </span>
           )}
         </div>
@@ -108,15 +156,9 @@ export default function App() {
               Scan low-cost raw for CGC plays
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-              Set a raw price band, then scan candidates where eBay last-sold CGC 9 covers investment
-              (raw + $11) and CGC 10 / Pristine is at least {costs.minUpsideMultiple}× — Fanatics
-              grades and auctions.
-            </p>
-            <p className="mt-3 max-w-xl text-sm text-[var(--muted)]">
-              Feed: <span className="text-[var(--ink)]">{sourceLabel}</span>
-              {mode === 'live' && needsCompsCount > 0
-                ? ' — many rows need eBay CGC verification (no free last-sold API).'
-                : null}
+              Set a raw price band, open eBay sold for CGC 9 / 10 / Pristine, paste last sold, and
+              see if floor covers investment (raw + $11) with upside ≥ {costs.minUpsideMultiple}× —
+              Fanatics grades and auctions.
             </p>
           </div>
 
@@ -175,6 +217,12 @@ export default function App() {
         </div>
       </header>
 
+      <FeedStatus
+        meta={{ sourceLabel, updatedAt, mode }}
+        cardCount={plays.length}
+        needsCompsCount={needsCompsCount}
+      />
+
       <div className="rise rise-delay-1 mb-6 space-y-4">
         <div className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-white/50 p-4 backdrop-blur-sm sm:flex-row sm:flex-wrap sm:items-end">
           <div>
@@ -218,6 +266,30 @@ export default function App() {
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ['candidates', `Check on eBay (${candidateCardCount})`],
+                ['all', 'All rows'],
+                ['plays', `Plays only (${playCount})`],
+              ] as const
+            ).map(([id, label]) => {
+              const on = viewMode === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setViewMode(id)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    on
+                      ? 'bg-[var(--slab)] text-[var(--paper)]'
+                      : 'border border-[var(--line)] bg-white/50 text-[var(--muted)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+            <span className="mx-1 hidden h-5 w-px bg-[var(--line)] sm:inline-block" />
             {(['CGC 10', 'CGC Pristine'] as GradeLabel[]).map((g) => {
               const on = grades.includes(g)
               return (
@@ -227,7 +299,7 @@ export default function App() {
                   onClick={() => toggleGrade(g)}
                   className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     on
-                      ? 'bg-[var(--slab)] text-[var(--paper)]'
+                      ? 'bg-[var(--edge)]/35 text-[#6b5420]'
                       : 'border border-[var(--line)] bg-white/50 text-[var(--muted)]'
                   }`}
                 >
@@ -235,16 +307,6 @@ export default function App() {
                 </button>
               )
             })}
-            <label className="ml-1 flex cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-white/50 px-3.5 py-1.5 text-sm text-[var(--muted)]">
-              <input
-                type="checkbox"
-                checked={playsOnly}
-                onChange={(e) => setPlaysOnly(e.target.checked)}
-                className="accent-[var(--slab)]"
-              />
-              Plays only
-              <span className="tabular-nums text-[var(--slab)]">({playCount})</span>
-            </label>
           </div>
 
           <input
@@ -259,7 +321,22 @@ export default function App() {
 
       <div className="mb-8 space-y-6">
         <Assumptions costs={costs} onChange={setCosts} />
-        <PlayTable rows={rows} playsOnly={playsOnly} />
+        {viewMode === 'candidates' ? (
+          <CandidateQueue
+            candidates={candidateRows}
+            overrides={overrides}
+            onSave={handleSaveOverride}
+            onClear={handleClearOverride}
+          />
+        ) : (
+          <PlayTable
+            rows={rows}
+            playsOnly={viewMode === 'plays'}
+            overrides={overrides}
+            onSaveOverride={handleSaveOverride}
+            onClearOverride={handleClearOverride}
+          />
+        )}
       </div>
 
       <footer className="border-t border-[var(--line)] pt-6 text-xs leading-relaxed text-[var(--muted)]">
@@ -269,8 +346,8 @@ export default function App() {
           <span className="text-[var(--ink)]">{sourceLabel}</span>
           {mode === 'sample'
             ? ' — sample fallback (live feed empty).'
-            : ' — live TCGCSV feed; graded comps may need eBay verify.'}{' '}
-          Always verify sold listings before Fanatics / CGC.
+            : ' — live TCGCSV feed; paste eBay last sold for graded comps (no free sold API).'}{' '}
+          Pasted comps stay in this browser only. Always verify sold listings before Fanatics / CGC.
         </p>
         <p className="mt-2">
           Free feeds & refresh docs in <code className="text-[var(--slab)]">README.md</code>.

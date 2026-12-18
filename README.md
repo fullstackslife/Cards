@@ -79,10 +79,13 @@ The update workflow commits `plays.json` only when content changes (avoids empty
 ## Day-to-day (Mark)
 
 1. Open the Pages site (or local preview after `npm run build:plays`).
-2. Set the **raw band** ($X–$Y).
-3. Browse the table (leave **Plays only** off until graded comps exist).
-4. For each candidate: open **eBay sold** for CGC 9 floor and CGC 10 / Pristine upside.
-5. If floor covers investment (raw + $11) and upside ≥ 2× → Fanatics / CGC path.
+2. Confirm **Price feed** shows Live + a recent `updatedAt` (stale/empty is called out).
+3. Set the **raw band** ($X–$Y).
+4. Use **Check on eBay** (default when graded comps are empty) — queue sorted by investment.
+5. For each candidate: open **CGC 9 / CGC 10 / Pristine sold** links → paste last sold (optional date) → **Save comps**.
+6. Overrides persist in **this browser** (`localStorage`) and recompute floor / upside / play. Labels show **Override** vs **Feed**.
+7. Switch to **Plays only** once pasted comps flag plays. Clear overrides per card anytime.
+8. If floor covers investment (raw + $11) and upside ≥ 2× → Fanatics / CGC path.
 
 ## Client discovery
 

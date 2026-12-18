@@ -1,3 +1,5 @@
+import type { CardPlay } from '../data/types'
+
 /** Deep-link helpers so users can verify comps without leaving the app flow. */
 
 export function ebaySoldSearchUrl(query: string): string {
@@ -18,4 +20,27 @@ export function queryForCard(
   grade: string,
 ): string {
   return `${name} ${number} ${set} ${grade}`.replace(/\s+/g, ' ').trim()
+}
+
+export type EbayGradeKey = 'cgc9' | 'cgc10' | 'pristine'
+
+const GRADE_LABEL: Record<EbayGradeKey, string> = {
+  cgc9: 'CGC 9',
+  cgc10: 'CGC 10',
+  pristine: 'CGC Pristine',
+}
+
+/** One-click sold searches for CGC 9 / 10 / Pristine (candidate workflow). */
+export function ebaySoldLinksForCard(card: CardPlay): Record<
+  EbayGradeKey,
+  { label: string; url: string }
+> {
+  const keys: EbayGradeKey[] = ['cgc9', 'cgc10', 'pristine']
+  const out = {} as Record<EbayGradeKey, { label: string; url: string }>
+  for (const key of keys) {
+    const label = GRADE_LABEL[key]
+    const q = queryForCard(card.name, card.set, card.number, label)
+    out[key] = { label, url: ebaySoldSearchUrl(q) }
+  }
+  return out
 }
