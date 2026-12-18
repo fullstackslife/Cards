@@ -32,9 +32,14 @@ export function queryForCard(
     .replace(/^Scarlet\s*&\s*Violet\s+/i, '')
     .replace(/\s+/g, ' ')
     .trim()
-  const gameBit = opts?.game === 'pokemon' || !opts?.game ? 'Pokemon' : ''
+  const gameBit =
+    opts?.game === 'one_piece'
+      ? 'One Piece'
+      : opts?.game === 'pokemon' || !opts?.game
+        ? 'Pokemon'
+        : ''
 
-  // Prefer: Name + collector number + grade + Pokemon
+  // Prefer: Name + collector number + grade + game
   // Set helps when the number is shared across sets; keep it short.
   const parts = [clean, num, setBit, grade, gameBit].filter(Boolean)
   return parts.join(' ').replace(/\s+/g, ' ').trim()

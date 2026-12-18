@@ -31,8 +31,9 @@ const MAX_PLAYS = Number(process.env.MAX_PLAYS ?? 400)
 const JUSTTCG_KEY = process.env.JUSTTCG_API_KEY?.trim() || ''
 const JUSTTCG_ENRICH_CAP = Number(process.env.JUSTTCG_ENRICH_CAP ?? 80)
 
+// EN + JA are in-scope for v1 (docs/v1-product-decisions.md). Skip other languages + sealed/non-singles.
 const GROUP_SKIP =
-  /japanese|china|chinese|korean|codes|code card|booster box|elite trainer|collection box|\btin\b|blister|bundle|case|display|build.?battle|trainer toolkit|league|premier ball|\bupc\b|premium collection|sleeved|gift|advent|calendar|world championships|\bdeck\b|theme deck|battle deck|starter|ex trainer kit|pop series|miscellaneous|first partner|mcdonald|player placement|classic collection|promo|energies|southeast asia|battle academy|my first battle/i
+  /china|chinese|korean|codes|code card|booster box|elite trainer|collection box|\btin\b|blister|bundle|case|display|build.?battle|trainer toolkit|league|premier ball|\bupc\b|premium collection|sleeved|gift|advent|calendar|world championships|\bdeck\b|theme deck|battle deck|starter|ex trainer kit|pop series|miscellaneous|first partner|mcdonald|player placement|classic collection|promo|energies|southeast asia|battle academy|my first battle/i
 
 const RARITY_SCORE = {
   'Special Illustration Rare': 100,
@@ -133,13 +134,20 @@ function pickMarketPrice(priceRows) {
   return null
 }
 
+function isJapaneseGroup(name) {
+  return /japanese|\bjap\b|\bjp\b/i.test(name)
+}
+
 function selectGroups(groups) {
+  // Product policy: all eras (docs/v1-product-decisions.md). Feed still prefers
+  // recent groups so TCGCSV Action stays within time/size caps — override with
+  // FEED_PUBLISHED_SINCE=1900-01-01 to pull vintage too.
+  const since = process.env.FEED_PUBLISHED_SINCE ?? '2023-01-01'
   return groups
     .filter((g) => {
       if (GROUP_SKIP.test(g.name)) return false
       const published = g.publishedOn?.slice(0, 10) ?? ''
-      // Modern English SV / Mega Evolution era (+ late SWSH gallery)
-      return published >= '2023-01-01'
+      return !published || published >= since
     })
     .sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? ''))
 }
@@ -153,7 +161,9 @@ async function loadTcgcsvUniverse() {
 
   const groupsPayload = await fetchJson(`${BASE}/${POKEMON_CATEGORY}/groups`)
   const groups = selectGroups(groupsPayload.results ?? [])
-  console.log(`Selected ${groups.length} modern EN groups (of ${groupsPayload.totalItems})`)
+  console.log(
+    `Selected ${groups.length} EN/JA groups since ${process.env.FEED_PUBLISHED_SINCE ?? '2023-01-01'} (of ${groupsPayload.totalItems})`,
+  )
 
   const candidates = []
   const asOf = new Date().toISOString().slice(0, 10)
@@ -189,6 +199,7 @@ async function loadTcgcsvUniverse() {
         set: group.name.replace(/^SV\d+:\s*/, '').replace(/^ME\d+:\s*/, '').replace(/^SV:\s*/, '').replace(/^ME:\s*/, '').replace(/^SWSH:\s*/, ''),
         setFull: group.name,
         number: cardNumber(ext),
+        language: isJapaneseGroup(group.name) ? 'JP' : 'EN',
         rarity,
         score: rarityScore(rarity) * 1000 + priced.market,
         rawPrice: Math.round(priced.market * 100) / 100,
@@ -234,7 +245,7 @@ function toCardPlay(c, graded = emptyComps()) {
     set: c.set,
     number: c.number,
     game: 'pokemon',
-    language: 'EN',
+    language: c.language === 'JP' ? 'JP' : 'EN',
     rawPrice: c.rawPrice,
     rawSource:
       'TCGCSV / TCGPlayer market (approx NM for modern; not a true NM SKU)',

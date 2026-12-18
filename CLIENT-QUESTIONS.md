@@ -1,55 +1,56 @@
 # Client clarity questions — grading plays tool
 
-Answers from Mark Cook (Messenger) are marked. Short answers still help on the open items.
+Answers from Mark Cook are marked. Authoritative questionnaire lock-in: **[docs/v1-product-decisions.md](docs/v1-product-decisions.md)**. Prefer that doc when an older Messenger note conflicts.
 
 ## 1. Card universe
 
-1. Which categories matter for v1?
-   - Pokémon / TCG only ← **likely** (TCGPlayer NM named)
-   - Sports only
-   - Both (if both, which first?)
-2. Any sets, eras, or price bands to prioritize? **PARTIALLY ANSWERED**
-   - Raw band is user-settable ($X–$Y) — default scan band in UI: $0–$100
-   - Specific sets/eras still open
-3. Should we exclude sealed product, lots, and “damaged / HP” comps? **still open**
+1. Which categories matter for v1? **ANSWERED (questionnaire)**
+   - **Pokémon and One Piece** trading cards only (not sports)
+2. Any sets, eras, or price bands to prioritize? **ANSWERED (questionnaire) + UI**
+   - **All eras** — vintage through modern; no era exclusion
+   - Languages: heavy **English and Japanese**
+   - Raw band is user-settable ($X–$Y) — UI default scan band $3–$30 for low-cost Fanatics plays
+3. Should we exclude sealed product, lots, and “damaged / HP” comps? **PARTIALLY ANSWERED**
+   - Feed already excludes sealed / non-singles. Damaged/HP comps exclusion still open
 
 ## 2. Grades & comps
 
-4. Target graded comps for v1: **ANSWERED**
-   - Floor: **CGC 9** eBay last sold
-   - Upside: **CGC 10 and Pristine** eBay last sold
-   - Also PSA 10 / BGS Black Label later? **still open**
-5. For “last sold,” do you mean: **ANSWERED**
-   - **Most recent single sold listing** (eBay last sold)
-6. Auction only, Buy It Now only, or both? Any filters? **still open**
-7. How strict should matching be on set / card number / language / edition? **still open**
+4. Target graded comps for v1: **ANSWERED (questionnaire)**
+   - Target / upside: **CGC 10 or better** (includes Pristine / higher)
+   - Break-even floor: by default investment ≤ value in a **9** (user can lower comparison grade for vintage)
+   - Later public audience: option to select **PSA over CGC** is valuable (Mark personally doesn’t use PSA)
+5. For sold value, do you mean: **ANSWERED (questionnaire)**
+   - Average of **last 5 sales in the last 30 days**; if fewer than 5 in 30 days, **last sale only**
+6. Auction only, Buy It Now only, or both? **ANSWERED (questionnaire)**
+   - **Both** Buy It Now and auctions
+7. How strict should matching be on set / card number / language / edition? **ANSWERED (questionnaire)**
+   - **Heavy focus** on set / card number / language / edition (1st vs unlimited)
 
 ## 3. Raw price definition
 
 8. What should “raw” mean? **ANSWERED**
-   - **TCGPlayer Near Mint**
+   - **TCGPlayer market value** (NM intent; TCGCSV market labeled honestly as ≈ NM for modern)
 9. If raw and graded come from different sources, is that OK for v1? **ANSWERED**
-   - Yes: TCGPlayer NM + eBay last sold graded
+   - Yes — preferred. Graded: eBay sold (paste / verify); optional JustTCG estimates
 
 ## 4. What counts as a “grading play”
 
-10. Formula: **ANSWERED (Mark)**
-    - Investment = TCGPlayer NM + $11 grading (+ optional shipping)
-    - Floor: eBay last-sold CGC 9 ≥ investment
-    - Upside: eBay last-sold CGC 10/Pristine ≥ 2× investment
-11. Default cost assumptions: **PARTIALLY ANSWERED**
-    - Grading fee: **$11**
-    - Shipping: default $0 (editable)
-    - Fanatics auction fee %: **still open** (UI default 0%)
-12. Liquidity rule: min graded sales in last Y days? **still open** (v1: ≥1 upside comp)
+10. Formula: **ANSWERED (questionnaire + Fanatics ops)**
+    - Edge = graded sale − raw − grading fee − shipping − marketplace fees
+    - Operational play flags in app: Floor CGC 9 ≥ investment; Play when also CGC 10/Pristine ≥ 2× investment
+11. Default cost assumptions: **ANSWERED (questionnaire)**
+    - Grading fee, shipping, and similar variable costs: **manual entry for the day** (UI starters: grading $11, shipping $0, marketplace fee 0%)
+12. Liquidity rule: min graded sales in last Y days? **ANSWERED (questionnaire)**
+    - Prefer 5 sales in 30 days for average; else fall back to last sale
 
 ## 5. How they’ll use it day to day
 
-13. Primary workflow: **ANSWERED**
-   - **Automated scan / ranked table** — not one-by-one manual compare
-   - Filter by raw NM price range ($X–$Y)
-14. Watchlist / saved plays vs daily scan? **still open**
-15. Mobile-first or desktop? **still open** (Messenger suggests phone-friendly)
+13. Primary workflow: **ANSWERED (questionnaire)**
+   - Load → **set values for today** → **one key / one click** → contender list (prices, break-even grade points, upside, links)
+14. Watchlist / saved plays vs daily scan? **ANSWERED (questionnaire)**
+   - **Daily / on-demand contender scan** is the core; watchlist not emphasized
+15. Mobile-first or desktop? **ANSWERED (questionnaire)**
+   - **Desktop-first** (Mark); mobile option ideal for many clients later
 
 ## 6. Data freshness & GitHub Pages limits
 
@@ -72,10 +73,13 @@ Answers from Mark Cook (Messenger) are marked. Short answers still help on the o
 
 | Piece | Rule |
 |-------|------|
-| Raw | TCGPlayer Near Mint |
-| Graded | eBay last sold (CGC 9 / 10 / Pristine) |
-| Grading fee | $11 |
-| Filter | Raw NM between $X and $Y |
-| Floor | (NM + $11) ≤ CGC 9 last sold |
-| Upside | CGC 10 or Pristine last sold ≥ 2 × investment |
-| Workflow | Fanatics grades with CGC → auctions |
+| Universe | Pokémon + One Piece; EN + JA; all eras |
+| Match keys | Set / card number / language / edition |
+| Raw | TCGPlayer market (NM intent) |
+| Graded comps | CGC 10+ target; floor vs grade 9 (adjustable lower for vintage) |
+| Comp average | Last 5 sales in 30 days → average; else last sale |
+| Sale types | BIN + auctions |
+| Grading / shipping / fees | Manual daily entry (UI starters $11 / $0 / 0%) |
+| Edge | graded − raw − grading − shipping − marketplace fees |
+| Ops play flag (app) | CGC 9 ≥ inv. and CGC 10/Pristine ≥ 2× inv. |
+| Workflow | Set today’s costs → one-click contender scan (desktop-first) |

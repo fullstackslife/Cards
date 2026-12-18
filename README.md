@@ -6,6 +6,10 @@ Static Vite + React app — deploys to **GitHub Pages** from `main`.
 
 Live site: https://fullstackslife.github.io/Cards/
 
+## Product decisions (v1)
+
+Authoritative Mark questionnaire answers live in **[docs/v1-product-decisions.md](docs/v1-product-decisions.md)** (Pokémon + One Piece, EN/JA, CGC 10+ comps, break-even vs grade 9, TCGPlayer raw, daily cost inputs, one-click contender scan). Treat that doc as source of truth when defaults or discovery notes disagree. Remaining open items also tracked in `CLIENT-QUESTIONS.md`.
+
 ## Quick start
 
 ```bash
@@ -28,6 +32,7 @@ npm run preview
 - **Floor OK** when **eBay last sold** CGC 9 ≥ investment
 - **Play** when floor OK and CGC 10/Pristine **last sold** ≥ **2×** investment
 - Auction / marketplace fee % defaults to **0** (editable — set your Fanatics take-rate)
+- **Comp average** (locked v1): average of last **5** sales in **30** days; if fewer than 5 in-window, use **last sale** only
 
 ## Free price feeds (how this stays usable on Pages)
 
@@ -44,7 +49,7 @@ GitHub Pages is static — **no API secrets in the browser**. A GitHub Action bu
 
 ### What is live vs estimate
 
-- **Live free:** TCGCSV market prices for modern English singles in a default band ($3–$80), capped (~400 cards), sealed excluded.
+- **Live free:** TCGCSV market prices for modern English + Japanese singles in a default band ($3–$80), capped (~400 cards), sealed excluded.
 - **Honest label:** `TCGCSV / TCGPlayer market (approx NM for modern; not a true NM SKU)`.
 - **Graded:** empty by default → UI shows **Needs CGC comps** + eBay sold links (raw scan still useful).
 - **If `JUSTTCG_API_KEY` is set:** optional CGC estimates labeled as JustTCG estimates — **not** “eBay last sold.”

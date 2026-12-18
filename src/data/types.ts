@@ -12,7 +12,7 @@ export interface CardPlay {
   name: string
   set: string
   number: string
-  game: 'pokemon' | 'sports' | 'other'
+  game: 'pokemon' | 'one_piece' | 'sports' | 'other'
   language: 'EN' | 'JP' | 'Other'
   rawPrice: number
   rawSource: string

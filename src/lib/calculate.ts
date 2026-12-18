@@ -12,10 +12,12 @@ import { hasAnyOverride } from './compOverrides'
 
 /**
  * Fanatics → CGC → auction defaults (Mark Cook).
- * Raw = TCGPlayer Near Mint. Graded = eBay last sold.
- * Investment = raw + gradingFee + shipping.
- * Floor: CGC 9 last sold ≥ investment.
- * Upside: CGC 10 / Pristine last sold ≥ minUpsideMultiple × investment.
+ * Raw = TCGPlayer market (NM intent). Graded = eBay sold comps.
+ * Investment = raw + gradingFee + shipping (all daily-editable).
+ * Floor: CGC 9 value ≥ investment.
+ * Upside: CGC 10 / Pristine value ≥ minUpsideMultiple × investment.
+ * Comp value: avg of last 5 sales in 30 days; else last sale only.
+ * See docs/v1-product-decisions.md.
  */
 export const DEFAULT_COSTS: CostAssumptions = {
   gradingFee: 11,
@@ -25,10 +27,51 @@ export const DEFAULT_COSTS: CostAssumptions = {
   minGradedSales: 1,
 }
 
-/** Most recent sold listing by date — Mark's "eBay last sold" rule. */
-function lastSold(comps: SoldComp[]): SoldComp | null {
-  if (comps.length === 0) return null
-  return [...comps].sort((a, b) => b.soldAt.localeCompare(a.soldAt))[0]
+/** Comp window / average — locked in docs/v1-product-decisions.md */
+export const COMPS_WINDOW_DAYS = 30
+export const COMPS_AVG_SALE_COUNT = 5
+
+function daysAgoIso(days: number, now = new Date()): string {
+  const d = new Date(now)
+  d.setUTCDate(d.getUTCDate() - days)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Graded value for floor/upside: average of up to last N sales inside the
+ * window; if fewer than N in-window sales, fall back to last sale only.
+ */
+export function compValue(
+  comps: SoldComp[],
+  opts?: { windowDays?: number; avgCount?: number; now?: Date },
+): { price: number; saleCount: number; lastSoldAt: string; sold: SoldComp | null } {
+  const windowDays = opts?.windowDays ?? COMPS_WINDOW_DAYS
+  const avgCount = opts?.avgCount ?? COMPS_AVG_SALE_COUNT
+  const cutoff = daysAgoIso(windowDays, opts?.now)
+  const sorted = [...comps].sort((a, b) => b.soldAt.localeCompare(a.soldAt))
+  const recent = sorted.filter((c) => c.soldAt.slice(0, 10) >= cutoff)
+  const last = sorted[0] ?? null
+
+  if (recent.length >= avgCount) {
+    const sample = recent.slice(0, avgCount)
+    const price = sample.reduce((sum, c) => sum + c.price, 0) / sample.length
+    return {
+      price,
+      saleCount: sample.length,
+      lastSoldAt: sample[0]?.soldAt ?? '',
+      sold: sample[0] ?? null,
+    }
+  }
+
+  if (!last) {
+    return { price: 0, saleCount: 0, lastSoldAt: '', sold: null }
+  }
+  return {
+    price: last.price,
+    saleCount: 1,
+    lastSoldAt: last.soldAt,
+    sold: last,
+  }
 }
 
 function compsForGrade(card: CardPlay, grade: GradeLabel): SoldComp[] {
@@ -54,22 +97,22 @@ export function metricsFor(
   override?: CompOverride,
 ): PlayMetrics {
   const comps = compsForGrade(card, grade)
-  const upsideSold = lastSold(comps)
+  const upside = compValue(comps)
   const investment = investmentFor(card, costs)
-  const cgc9Sold = lastSold(card.cgc9)
-  const cgc9Value = cgc9Sold?.price ?? 0
-  const cgc9SaleCount = card.cgc9.length
-  const floorOk = cgc9Sold != null && cgc9Value >= investment
-  const needsCgcComps = !upsideSold || !cgc9Sold
+  const cgc9 = compValue(card.cgc9)
+  const cgc9Value = cgc9.price
+  const cgc9SaleCount = cgc9.saleCount
+  const floorOk = cgc9.sold != null && cgc9Value >= investment
+  const needsCgcComps = !upside.sold || !cgc9.sold
 
-  const gradedPrice = upsideSold?.price ?? 0
-  const lastSoldAt = upsideSold?.soldAt ?? ''
+  const gradedPrice = upside.price
+  const lastSoldAt = upside.lastSoldAt
   const upsideMultiple =
-    upsideSold && investment > 0 ? gradedPrice / investment : 0
+    upside.sold && investment > 0 ? gradedPrice / investment : 0
   const feesOnSale = gradedPrice * (costs.marketplaceFeePct / 100)
   const netProceeds = gradedPrice - feesOnSale
-  const edge = upsideSold ? netProceeds - investment : 0
-  const roiPct = upsideSold && investment > 0 ? (edge / investment) * 100 : 0
+  const edge = upside.sold ? netProceeds - investment : 0
+  const roiPct = upside.sold && investment > 0 ? (edge / investment) * 100 : 0
   const isPlay =
     !needsCgcComps &&
     comps.length >= costs.minGradedSales &&
@@ -86,7 +129,7 @@ export function metricsFor(
     card,
     grade,
     gradedPrice,
-    gradedSaleCount: comps.length,
+    gradedSaleCount: upside.saleCount,
     lastSoldAt,
     investment,
     cgc9Value,
@@ -99,8 +142,8 @@ export function metricsFor(
     roiPct,
     isPlay,
     needsCgcComps,
-    cgc9Source: sourceFor(cgc9Sold != null, cgc9FromOverride),
-    upsideSource: sourceFor(upsideSold != null, upsideFromOverride),
+    cgc9Source: sourceFor(cgc9.sold != null, cgc9FromOverride),
+    upsideSource: sourceFor(upside.sold != null, upsideFromOverride),
     hasManualOverride: hasAnyOverride(override),
   }
 }
