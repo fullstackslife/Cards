@@ -17,11 +17,16 @@ export interface CardPlay {
   rawPrice: number
   rawSource: string
   rawAsOf: string
-  /** Floor comps — CGC 9 median must cover investment. */
+  /** Floor comps — CGC 9 eBay last sold must cover investment. */
   cgc9: SoldComp[]
   cgc10: SoldComp[]
   pristine: SoldComp[]
   notes?: string
+}
+
+export interface RawPriceRange {
+  min: number
+  max: number
 }
 
 export interface CostAssumptions {
@@ -34,7 +39,7 @@ export interface CostAssumptions {
    * Default 0 — set your real take-rate; we do not invent one.
    */
   marketplaceFeePct: number
-  /** Graded 10/Pristine median must be ≥ this × investment (default 2). */
+  /** Graded 10/Pristine last sold must be ≥ this × investment (default 2). */
   minUpsideMultiple: number
   minGradedSales: number
 }

@@ -17,7 +17,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 5,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 18, soldAt: '2026-03-14', title: 'Iron Valiant ex SIR CGC 9' },
@@ -40,7 +40,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 8,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 22, soldAt: '2026-03-12', title: 'Lacey SIR CGC 9 Stellar Crown' },
@@ -62,7 +62,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 4,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 14, soldAt: '2026-03-11', title: 'Seismic Toss IR CGC 9' },
@@ -84,7 +84,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 42,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 55, soldAt: '2026-03-12', title: 'Charizard ex 199 CGC 9' },
@@ -107,7 +107,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 18,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 32, soldAt: '2026-03-10', title: 'Latias ex 217 CGC 9' },
@@ -130,7 +130,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 78,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 95, soldAt: '2026-03-13', title: 'Pikachu ex 238 CGC 9 Surging Sparks' },
@@ -154,7 +154,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 12,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 28, soldAt: '2026-03-12', title: 'Iono SIR 254 CGC 9' },
@@ -178,7 +178,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 22,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 24, soldAt: '2026-03-10', title: 'Grafaiai IR CGC 9' },
@@ -201,7 +201,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'EN',
     rawPrice: 95,
-    rawSource: 'TCGPlayer market (sample)',
+    rawSource: 'TCGPlayer Near Mint (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 110, soldAt: '2026-03-11', title: 'Mew ex 193 CGC 9 Pokemon 151' },
@@ -225,7 +225,7 @@ export const samplePlays: CardPlay[] = [
     game: 'pokemon',
     language: 'JP',
     rawPrice: 15,
-    rawSource: 'Japanese market approx (sample)',
+    rawSource: 'TCGPlayer Near Mint JP approx (sample)',
     rawAsOf: SAMPLE_AS_OF,
     cgc9: [
       { price: 28, soldAt: '2026-03-12', title: 'JP Pikachu SAR CGC 9' },

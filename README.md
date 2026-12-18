@@ -1,6 +1,6 @@
 # Slab Edge
 
-Find **low-cost raw → CGC → Fanatics auction** grading plays: CGC 9 must cover investment; CGC 10 / Pristine upside should be at least **2×** investment.
+Scan **TCGPlayer Near Mint** raw against **eBay last-sold** CGC comps for Fanatics → CGC → auction plays.
 
 Static Vite + React app — deploys to **GitHub Pages** from `main`.
 
@@ -18,11 +18,12 @@ npm run build
 npm run preview
 ```
 
-## Play rules (defaults)
+## Play rules (Mark Cook defaults)
 
-- **Investment** = raw + grading fee ($11) + shipping ($0 default)
-- **Floor OK** when CGC 9 median ≥ investment
-- **Play** when floor OK and graded 10/Pristine median ≥ **2×** investment
+- **Raw** = TCGPlayer Near Mint; filter band **$X–$Y**
+- **Investment** = NM + grading fee ($11) + shipping ($0 default)
+- **Floor OK** when eBay **last sold** CGC 9 ≥ investment
+- **Play** when floor OK and CGC 10/Pristine **last sold** ≥ **2×** investment
 - Auction / marketplace fee % defaults to **0** (editable — set your Fanatics take-rate)
 
 ## GitHub Pages

@@ -1,10 +1,11 @@
 import type { CardPlay, CostAssumptions, GradeLabel, PlayMetrics, SoldComp } from '../data/types'
 
 /**
- * Fanatics → CGC → auction defaults.
+ * Fanatics → CGC → auction defaults (Mark Cook).
+ * Raw = TCGPlayer Near Mint. Graded = eBay last sold.
  * Investment = raw + gradingFee + shipping.
- * Floor: CGC 9 median ≥ investment.
- * Upside: CGC 10 / Pristine median ≥ minUpsideMultiple × investment.
+ * Floor: CGC 9 last sold ≥ investment.
+ * Upside: CGC 10 / Pristine last sold ≥ minUpsideMultiple × investment.
  */
 export const DEFAULT_COSTS: CostAssumptions = {
   gradingFee: 11,
@@ -14,13 +15,10 @@ export const DEFAULT_COSTS: CostAssumptions = {
   minGradedSales: 1,
 }
 
-function median(values: number[]): number {
-  if (values.length === 0) return 0
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid]
+/** Most recent sold listing by date — Mark's "eBay last sold" rule. */
+function lastSold(comps: SoldComp[]): SoldComp | null {
+  if (comps.length === 0) return null
+  return [...comps].sort((a, b) => b.soldAt.localeCompare(a.soldAt))[0]
 }
 
 function compsForGrade(card: CardPlay, grade: GradeLabel): SoldComp[] {
@@ -37,14 +35,16 @@ export function metricsFor(
   costs: CostAssumptions,
 ): PlayMetrics | null {
   const comps = compsForGrade(card, grade)
-  if (comps.length === 0) return null
+  const upsideSold = lastSold(comps)
+  if (!upsideSold) return null
 
-  const gradedPrice = median(comps.map((c) => c.price))
-  const lastSoldAt = [...comps].sort((a, b) => b.soldAt.localeCompare(a.soldAt))[0].soldAt
+  const gradedPrice = upsideSold.price
+  const lastSoldAt = upsideSold.soldAt
   const investment = investmentFor(card, costs)
-  const cgc9Value = median(card.cgc9.map((c) => c.price))
+  const cgc9Sold = lastSold(card.cgc9)
+  const cgc9Value = cgc9Sold?.price ?? 0
   const cgc9SaleCount = card.cgc9.length
-  const floorOk = cgc9SaleCount > 0 && cgc9Value >= investment
+  const floorOk = cgc9Sold != null && cgc9Value >= investment
   const upsideMultiple = investment > 0 ? gradedPrice / investment : 0
   const feesOnSale = gradedPrice * (costs.marketplaceFeePct / 100)
   const netProceeds = gradedPrice - feesOnSale

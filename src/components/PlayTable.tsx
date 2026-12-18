@@ -29,10 +29,10 @@ export function PlayTable({ rows, playsOnly }: Props) {
             <tr className="border-b border-[var(--line)] text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
               <th className="px-4 py-3 font-medium">Card</th>
               <th className="px-4 py-3 font-medium">Grade</th>
-              <th className="px-4 py-3 font-medium">Raw</th>
+              <th className="px-4 py-3 font-medium">TCG NM</th>
               <th className="px-4 py-3 font-medium">Investment</th>
-              <th className="px-4 py-3 font-medium">CGC 9 floor</th>
-              <th className="px-4 py-3 font-medium">Graded*</th>
+              <th className="px-4 py-3 font-medium">CGC 9 last sold</th>
+              <th className="px-4 py-3 font-medium">Upside last sold*</th>
               <th className="px-4 py-3 font-medium">Upside</th>
               <th className="px-4 py-3 font-medium">Edge</th>
               <th className="px-4 py-3 font-medium">Verify</th>
@@ -75,7 +75,10 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       {row.grade}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 tabular-nums">{money(row.card.rawPrice)}</td>
+                  <td className="px-4 py-3.5">
+                    <div className="tabular-nums">{money(row.card.rawPrice)}</div>
+                    <div className="text-[11px] text-[var(--muted)]">Near Mint</div>
+                  </td>
                   <td className="px-4 py-3.5 tabular-nums text-[var(--muted)]">
                     {money(row.investment)}
                   </td>
@@ -98,7 +101,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
                   <td className="px-4 py-3.5 tabular-nums">
                     <div>{money(row.gradedPrice)}</div>
                     <div className="text-[11px] text-[var(--muted)]">
-                      median · {row.gradedSaleCount} comps · {row.lastSoldAt}
+                      eBay · {row.lastSoldAt}
                     </div>
                   </td>
                   <td className="px-4 py-3.5">
@@ -142,9 +145,9 @@ export function PlayTable({ rows, playsOnly }: Props) {
         </table>
       </div>
       <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
-        *Graded price is the median of recent sample sold comps. Play = CGC 9 ≥ investment and
-        graded median ≥ min upside × investment. Edge/ROI are informational after optional auction
-        fees.
+        *Upside uses the most recent eBay sold comp (last sold), not a median. Play = CGC 9 last sold
+        ≥ investment and upside last sold ≥ min upside × investment. Edge/ROI are informational
+        after optional auction fees.
       </p>
     </div>
   )
