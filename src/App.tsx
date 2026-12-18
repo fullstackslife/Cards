@@ -7,14 +7,27 @@ import { buildPlayboard, DEFAULT_COSTS, money, multiple } from './lib/calculate'
 
 const DEFAULT_RAW_RANGE: RawPriceRange = { min: 0, max: 100 }
 
+function formatUpdatedAt(iso?: string): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-US', {
+    timeZone: 'America/New_York',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
+
 export default function App() {
   const [plays, setPlays] = useState<CardPlay[]>([])
   const [sourceLabel, setSourceLabel] = useState('loading…')
+  const [updatedAt, setUpdatedAt] = useState<string | undefined>()
   const [mode, setMode] = useState<'sample' | 'live'>('sample')
   const [costs, setCosts] = useState<CostAssumptions>(DEFAULT_COSTS)
   const [rawRange, setRawRange] = useState<RawPriceRange>(DEFAULT_RAW_RANGE)
   const [query, setQuery] = useState('')
-  const [playsOnly, setPlaysOnly] = useState(true)
+  // Default off so TCGCSV-only feeds (no graded comps yet) are still browsable.
+  const [playsOnly, setPlaysOnly] = useState(false)
   const [grades, setGrades] = useState<GradeLabel[]>(['CGC 10', 'CGC Pristine'])
 
   useEffect(() => {
@@ -24,6 +37,7 @@ export default function App() {
       setPlays(result.plays)
       setMode(result.mode)
       setSourceLabel(result.sourceLabel)
+      setUpdatedAt(result.updatedAt)
     })
     return () => {
       cancelled = true
@@ -51,7 +65,9 @@ export default function App() {
   )
 
   const playCount = rows.filter((r) => r.isPlay).length
-  const best = rows.find((r) => r.isPlay) ?? rows[0]
+  const needsCompsCount = rows.filter((r) => r.needsCgcComps).length
+  const best = rows.find((r) => r.isPlay) ?? rows.find((r) => !r.needsCgcComps) ?? rows[0]
+  const updatedLabel = formatUpdatedAt(updatedAt)
 
   const toggleGrade = (grade: GradeLabel) => {
     setGrades((prev) => {
@@ -79,6 +95,11 @@ export default function App() {
           >
             {mode === 'sample' ? 'Sample data' : 'Live feed'}
           </span>
+          {updatedLabel && mode === 'live' && (
+            <span className="rounded-full border border-[var(--line)] bg-white/50 px-2.5 py-1 text-[11px] text-[var(--muted)]">
+              Updated {updatedLabel} ET
+            </span>
+          )}
         </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
@@ -87,16 +108,22 @@ export default function App() {
               Scan low-cost raw for CGC plays
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-              Set a TCGPlayer Near Mint price band, then scan for cards where eBay last-sold CGC 9
-              covers investment (raw + $11) and CGC 10 / Pristine is at least{' '}
-              {costs.minUpsideMultiple}× — Fanatics grades and auctions.
+              Set a raw price band, then scan candidates where eBay last-sold CGC 9 covers investment
+              (raw + $11) and CGC 10 / Pristine is at least {costs.minUpsideMultiple}× — Fanatics
+              grades and auctions.
+            </p>
+            <p className="mt-3 max-w-xl text-sm text-[var(--muted)]">
+              Feed: <span className="text-[var(--ink)]">{sourceLabel}</span>
+              {mode === 'live' && needsCompsCount > 0
+                ? ' — many rows need eBay CGC verification (no free last-sold API).'
+                : null}
             </p>
           </div>
 
           <div className="slab-sheen edge-pulse relative overflow-hidden rounded-2xl p-5 text-[var(--paper)]">
             <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[var(--edge)]/20 blur-2xl" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--edge-bright)]">
-              Top upside in band
+              {best?.isPlay ? 'Top upside in band' : 'Top card in band'}
             </p>
             {best ? (
               <>
@@ -105,29 +132,40 @@ export default function App() {
                   <span className="text-[var(--edge-bright)]">{best.grade}</span>
                 </p>
                 <p className="mt-1 text-sm text-white/70">
-                  {best.card.set} · #{best.card.number} · NM {money(best.card.rawPrice)}
+                  {best.card.set} · #{best.card.number} · raw {money(best.card.rawPrice)}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-6">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">Upside</p>
+                    <p className="text-[10px] uppercase tracking-wider text-white/50">Investment</p>
                     <p className="text-2xl font-semibold tabular-nums">
-                      {multiple(best.upsideMultiple)}
+                      {money(best.investment)}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">
-                      Invest → last sold
-                    </p>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {money(best.investment)} → {money(best.gradedPrice)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">CGC 9 last</p>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {best.cgc9SaleCount === 0 ? '—' : money(best.cgc9Value)}
-                    </p>
-                  </div>
+                  {best.needsCgcComps ? (
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-white/50">Status</p>
+                      <p className="text-lg font-semibold text-[var(--edge-bright)]">
+                        Needs CGC comps
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-white/50">Upside</p>
+                        <p className="text-2xl font-semibold tabular-nums">
+                          {multiple(best.upsideMultiple)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-white/50">
+                          CGC 9
+                        </p>
+                        <p className="text-2xl font-semibold tabular-nums">
+                          {best.cgc9SaleCount === 0 ? '—' : money(best.cgc9Value)}
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
               </>
             ) : (
@@ -141,10 +179,10 @@ export default function App() {
         <div className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-white/50 p-4 backdrop-blur-sm sm:flex-row sm:flex-wrap sm:items-end">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--muted)]">
-              Raw NM range (TCGPlayer)
+              Raw price range
             </p>
             <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-              Mark’s filter: only scan cards between $X and $Y
+              Mark’s filter: only scan cards between $X and $Y (TCGCSV market ≈ NM)
             </p>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -226,14 +264,16 @@ export default function App() {
 
       <footer className="border-t border-[var(--line)] pt-6 text-xs leading-relaxed text-[var(--muted)]">
         <p>
-          Formula: (TCGPlayer NM + grading) ≤ eBay last-sold CGC 9, and CGC 10/Pristine last sold ≥{' '}
+          Formula: (raw + grading) ≤ CGC 9 last sold, and CGC 10/Pristine ≥{' '}
           {costs.minUpsideMultiple}× investment. Data:{' '}
-          <span className="text-[var(--ink)]">{sourceLabel}</span> — sample until live TCGPlayer +
-          eBay feeds are wired. Verify on eBay sold before submitting through Fanatics / CGC.
+          <span className="text-[var(--ink)]">{sourceLabel}</span>
+          {mode === 'sample'
+            ? ' — sample fallback (live feed empty).'
+            : ' — live TCGCSV feed; graded comps may need eBay verify.'}{' '}
+          Always verify sold listings before Fanatics / CGC.
         </p>
         <p className="mt-2">
-          Remaining client questions in{' '}
-          <code className="text-[var(--slab)]">CLIENT-QUESTIONS.md</code>.
+          Free feeds & refresh docs in <code className="text-[var(--slab)]">README.md</code>.
         </p>
       </footer>
     </div>

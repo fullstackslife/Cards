@@ -53,8 +53,11 @@ Answers from Mark Cook (Messenger) are marked. Short answers still help on the o
 
 ## 6. Data freshness & GitHub Pages limits
 
-16. Refresh method for live TCGPlayer + eBay? **still open**
-17. Preferred provider / API keys? **still open**
+16. Refresh method for live TCGPlayer + eBay? **ANSWERED (v1 free path)**
+   - Daily GitHub Action writes `public/data/plays.json` from **TCGCSV** (TCGPlayer market)
+   - Graded: eBay verify links (no free sold API); optional JustTCG estimates via `JUSTTCG_API_KEY`
+17. Preferred provider / API keys? **PARTIALLY ANSWERED**
+   - Zero-key raw: TCGCSV. Optional graded: JustTCG free tier secret
 18. Any subscriptions they already pay for? **still open**
 
 ## 7. Product & ownership
