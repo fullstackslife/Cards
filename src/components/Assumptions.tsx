@@ -55,9 +55,10 @@ export function Assumptions({ costs, onChange }: Props) {
         <div>
           <h2 className="display text-2xl text-[var(--slab)]">Cost assumptions</h2>
           <p className="mt-1 max-w-xl text-sm text-[var(--muted)]">
-            Fanatics path: buy TCGPlayer Near Mint raw → CGC grade → auction. Investment = NM +
-            grading fee + shipping. Play = eBay last-sold CGC 9 ≥ investment, and 10/Pristine last
-            sold ≥ {costs.minUpsideMultiple}× investment.
+            Fanatics path: buy TCGPlayer market raw → CGC grade → auction. Investment = raw +
+            grading fee + shipping (set for the day). Floor = CGC 9 comps ≥ investment; play when
+            10/Pristine comps ≥ {costs.minUpsideMultiple}× investment. Comp value averages last 5
+            sales in 30 days (else last sale) — see docs/v1-product-decisions.md.
           </p>
         </div>
       </div>
@@ -100,7 +101,7 @@ export function Assumptions({ costs, onChange }: Props) {
           max={10}
           step={0.25}
           onChange={(minUpsideMultiple) => set({ minUpsideMultiple })}
-          hint="CGC 10 / Pristine eBay last sold ÷ investment (default 2×)."
+          hint="CGC 10 / Pristine comp value ÷ investment (default 2×)."
         />
         <Field
           label="Min graded sales"
@@ -110,7 +111,7 @@ export function Assumptions({ costs, onChange }: Props) {
           max={20}
           step={1}
           onChange={(minGradedSales) => set({ minGradedSales })}
-          hint="Minimum 10/Pristine eBay sold comps on file to flag a play."
+          hint="Minimum 10/Pristine comps on file to flag a play (paste or feed)."
         />
       </div>
     </section>
