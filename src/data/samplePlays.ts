@@ -240,4 +240,27 @@ export const samplePlays: CardPlay[] = [
       { price: 110, soldAt: '2026-03-03', title: 'Terastal Festival Pikachu CGC Pristine' },
     ],
   },
+  {
+    id: 'op-demo-luffy',
+    name: 'Monkey.D.Luffy',
+    set: 'Romance Dawn',
+    number: 'OP01-003',
+    game: 'one_piece',
+    language: 'EN',
+    rawPrice: 12,
+    rawSource: 'DEMO — not live TCGPlayer',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 28, soldAt: '2026-03-12', title: 'DEMO Luffy OP01-003 CGC 9' },
+      { price: 25, soldAt: '2026-03-05', title: 'DEMO Romance Dawn Luffy CGC 9' },
+    ],
+    cgc10: [
+      { price: 55, soldAt: '2026-03-14', title: 'DEMO Luffy OP01-003 CGC 10' },
+      { price: 52, soldAt: '2026-03-08', title: 'DEMO One Piece Luffy CGC 10' },
+    ],
+    pristine: [
+      { price: 95, soldAt: '2026-03-10', title: 'DEMO Luffy CGC Pristine' },
+    ],
+    notes: 'DEMO One Piece — verify live feed for real OP comps',
+  },
 ]

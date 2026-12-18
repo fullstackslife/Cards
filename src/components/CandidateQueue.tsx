@@ -1,10 +1,16 @@
-import type { CardPlay, CompOverride, CompOverridesMap, PlayMetrics } from '../data/types'
+import type {
+  CardPlay,
+  CompOverride,
+  CompOverridesMap,
+  FloorGrade,
+  PlayMetrics,
+} from '../data/types'
 import {
   displayCardTitle,
   rarityLabel,
   tcgPlayerBuyUrl,
 } from '../lib/cardIdentity'
-import { money, multiple } from '../lib/calculate'
+import { floorGradeLabel, money, multiple } from '../lib/calculate'
 import { ebaySoldLinksForCard } from '../lib/ebaySearch'
 import { CompCapture } from './CompCapture'
 
@@ -20,6 +26,8 @@ interface Props {
   onClear: (cardId: string) => void
   onSkip: (cardId: string) => void
   onUnskipAll: () => void
+  floorGrade?: FloorGrade
+  minUpsideMultiple?: number
 }
 
 function dedupeCandidates(candidates: PlayMetrics[]): { card: CardPlay; row: PlayMetrics }[] {
@@ -45,8 +53,11 @@ export function CandidateQueue({
   onClear,
   onSkip,
   onUnskipAll,
+  floorGrade = 9,
+  minUpsideMultiple = 2,
 }: Props) {
   const unique = dedupeCandidates(candidates)
+  const floorLabel = floorGradeLabel(floorGrade)
   const active = unique.filter(({ card }) => !skippedIds.has(card.id))
   const batch = active.slice(0, SESSION_BATCH)
   const skippedCount = unique.length - active.length
@@ -92,7 +103,8 @@ export function CandidateQueue({
           {remainingAfterBatch > 0
             ? ` · +${remainingAfterBatch} more after this batch`
             : ''}
-          . For each card: buy raw on TCGPlayer → open CGC sold on eBay → paste last sold → Save.
+          . For each card: buy raw on TCGPlayer → open CGC sold on eBay → paste up to 5 recent
+          sales → Save.
         </p>
         {skippedCount > 0 && (
           <button
@@ -107,11 +119,19 @@ export function CandidateQueue({
 
       <ul className="space-y-3">
         {batch.map(({ card, row }, i) => {
-          const links = ebaySoldLinksForCard(card)
+          const links = ebaySoldLinksForCard(card, floorGrade)
           const ov = overrides[card.id]
           const buyUrl = tcgPlayerBuyUrl(card)
           const rarity = rarityLabel(card)
           const title = displayCardTitle(card)
+          const editionBit =
+            card.edition === '1st'
+              ? '1st'
+              : card.edition === 'unlimited'
+                ? 'Unl'
+                : card.edition === 'shadowless'
+                  ? 'Shadowless'
+                  : null
           return (
             <li
               key={card.id}
@@ -125,8 +145,10 @@ export function CandidateQueue({
                     <span className="text-[var(--muted)]">#{card.number}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    {card.game === 'one_piece' ? 'One Piece · ' : ''}
                     {card.set}
                     {rarity ? ` · ${rarity}` : ''}
+                    {editionBit ? ` · ${editionBit}` : ''}
                     {card.language !== 'EN' ? ` · ${card.language}` : ''}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-3 text-sm">
@@ -137,8 +159,8 @@ export function CandidateQueue({
                       Inv. {money(row.investment)}
                     </span>
                     <span className="tabular-nums text-[var(--muted)]">
-                      Need CGC 9 ≥ {money(row.investment)} · 10/Pristine ≥{' '}
-                      {money(row.investment * 2)}
+                      Need {floorLabel} ≥ {money(row.investment)} · 10/Pristine ≥{' '}
+                      {money(row.investment * minUpsideMultiple)}
                     </span>
                     {ov ? (
                       <span className="rounded bg-[var(--edge)]/25 px-1.5 py-0.5 text-[11px] font-semibold text-[#6b5420]">
@@ -196,9 +218,10 @@ export function CandidateQueue({
 
               <div className="mt-3">
                 <CompCapture
-                  key={`${card.id}:${ov?.savedAt ?? 'empty'}`}
+                  key={`${card.id}:${ov?.savedAt ?? 'empty'}:${floorGrade}`}
                   card={card}
                   override={ov}
+                  floorGrade={floorGrade}
                   onSave={(patch) => onSave(card.id, patch)}
                   onClear={() => onClear(card.id)}
                 />

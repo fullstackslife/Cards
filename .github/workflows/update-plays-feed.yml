@@ -34,6 +34,10 @@ jobs:
           RAW_MIN: '3'
           RAW_MAX: '80'
           MAX_PLAYS: '400'
+          # All eras (Mark v1) — not 2023-only. Caps still via MAX_GROUPS_PER_GAME.
+          FEED_PUBLISHED_SINCE: '1999-01-01'
+          MAX_GROUPS_PER_GAME: '90'
+          VINTAGE_GROUP_SHARE: '0.25'
         run: node scripts/build-plays-feed.mjs
 
       - name: Commit feed if changed

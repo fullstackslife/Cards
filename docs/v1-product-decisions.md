@@ -97,7 +97,7 @@ edge = graded_sale − raw − grading_fee − shipping − marketplace_fees
 | Identity cleanup | `src/lib/cardIdentity.ts` | Name/number dedupe for searches (not full edition key yet) |
 | Feed loader | `src/data/loadPlays.ts` | `public/data/plays.json` else samples |
 | Sample fallback | `src/data/samplePlays.ts` | Only when feed empty |
-| Free raw feed build | `scripts/build-plays-feed.mjs` | TCGCSV Pokémon category; EN+JA; sealed skipped. Product policy = all eras; Action default `FEED_PUBLISHED_SINCE=2023-01-01` for size/time caps (override env for vintage) |
+| Free raw feed build | `scripts/build-plays-feed.mjs` | TCGCSV Pokémon + One Piece; EN+JA; sealed skipped. Default `FEED_PUBLISHED_SINCE=1999-01-01` + vintage group share; `MAX_GROUPS_PER_GAME` caps Action runtime |
 | Feed Actions | `.github/workflows/update-plays-feed.yml` | Cron / manual rebuild of `plays.json` |
 | Pages deploy | `.github/workflows/pages.yml` | Static Vite build → GitHub Pages |
 | Discovery backlog | `CLIENT-QUESTIONS.md` | Open items; points here as authority |
@@ -108,13 +108,13 @@ edge = graded_sale − raw − grading_fee − shipping − marketplace_fees
 
 | Mark decision | In code today? | Notes / files |
 |---------------|----------------|---------------|
-| Pokémon + One Piece | **Partial** | Types + eBay query support One Piece (`types.ts`, `ebaySearch.ts`). Feed builder is **Pokémon TCGCSV category only** — One Piece enrichment still TODO. |
-| EN + JA | **Yes (this PR)** | Feed no longer skips Japanese groups; tags `language` EN/JP in `build-plays-feed.mjs`. |
-| All eras | **Policy yes / feed partial** | Product allows all eras. Feed builder defaults to groups published since **2023-01-01** so the GitHub Action stays within size/time caps; set `FEED_PUBLISHED_SINCE=1900-01-01` (or similar) for vintage-inclusive rebuilds. |
-| Strict set / # / language / edition | **Partial** | Set + number used in UI/search; language displayed; **edition (1st vs unlimited) not modeled** on `CardPlay`. |
+| Pokémon + One Piece | **Yes** | Feed pulls TCGCSV cat 3 + 68; types + eBay queries tag `one_piece`. |
+| EN + JA | **Yes** | Feed tags `language` EN/JP; JP groups included. |
+| All eras | **Yes** | Default `FEED_PUBLISHED_SINCE=1999-01-01` + vintage group share in Action (not 2023-only hard block). |
+| Strict set / # / language / edition | **Mostly** | Set / number / language in UI + search; optional `edition` on `CardPlay` when TCGCSV/set name exposes 1st/unlimited/shadowless. |
 | CGC 10+ comps | **Yes** | Upside grades `CGC 10` / `CGC Pristine` in App + calculate. |
-| Break-even vs grade 9 | **Yes (fixed to 9)** | Floor always CGC 9. **No UI yet to lower compare grade for vintage.** |
-| Avg last 5 in 30d else last sale | **Partial** | Logic in `compValue()`. Manual paste path still stores **one** price per grade (`CompCapture` / overrides), so queue workflow remains last-sale until multi-sale capture or feed comps exist. |
+| Break-even vs grade 9 | **Yes (adjustable)** | Default floor CGC 9; **Costs → Floor / compare grade** lowers to 8/7/6 for vintage. |
+| Avg last 5 in 30d else last sale | **Yes** | `compValue()` + CompCapture multi-sale paste (up to 5) → SoldComp[]. |
 | BIN + auctions | **Implicit** | eBay sold deep-links (`LH_Sold` + `LH_Complete`) include both; no separate BIN-only filter. |
 | Raw = TCGPlayer market | **Yes** | TCGCSV market labeled as ≈ NM for modern. |
 | Graded from different source | **Yes** | eBay paste / links; optional JustTCG estimates via secret. |
@@ -132,11 +132,11 @@ These match Mark’s lock-in; prefer exporting from `calculate.ts` / feed script
 
 - `games`: `["pokemon", "one_piece"]`
 - `languages`: `["EN", "JP"]`
-- `eras`: all (product); feed default `FEED_PUBLISHED_SINCE=2023-01-01` (override for vintage)
-- `match_keys`: `["set", "card_number", "language", "edition"]` ← edition still to implement
+- `eras`: all; feed default `FEED_PUBLISHED_SINCE=1999-01-01` + vintage group share
+- `match_keys`: `["set", "card_number", "language", "edition"]`
 - `grading_company_default`: `CGC`
 - `target_grades`: `["CGC 10", "CGC Pristine"]`
-- `break_even_compare_grade_default`: `9` (adjustable lower — UI TBD)
+- `break_even_compare_grade_default`: `9` (Costs UI: lower for vintage)
 - `comps_sale_types`: BIN + auction (eBay sold search)
 - `COMPS_WINDOW_DAYS`: `30`
 - `COMPS_AVG_SALE_COUNT`: `5`
@@ -151,9 +151,7 @@ These match Mark’s lock-in; prefer exporting from `calculate.ts` / feed script
 
 1. **Marketplace fee starter %** — Fanatics take-rate still unknown (UI default 0%).
 2. **PSA grade mapping** — when public users pick PSA, how PSA 10 / qualifiers map to CGC 10+ / break-even-vs-9.
-3. **One Piece feed** — wire TCGCSV (or other) One Piece category into `build-plays-feed.mjs`.
-4. **Damaged / HP comps** — hard-exclude from sold averages?
-5. **Multi-sale paste / capture** — so 5-in-30 averages work in the daily queue, not only when feed arrays are populated.
-6. **Edition field** — add 1st vs unlimited (and matching) on `CardPlay` + feed.
-7. **Adjustable floor grade** — UI to lower break-even compare grade for vintage.
-8. **Mobile timing** — thin responsive shell later; not required for Mark’s primary use.
+3. **Damaged / HP comps** — hard-exclude from sold averages?
+4. **Edition coverage** — TCGCSV rarely labels 1st vs unlimited on singles; when missing, Mark still matches via eBay paste + set/number.
+5. **Mobile timing** — thin responsive shell later; not required for Mark’s primary use.
+6. **PSA company option** — later public toggle (CGC-only labels today).

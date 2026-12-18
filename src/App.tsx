@@ -43,7 +43,8 @@ export default function App() {
   const [grades, setGrades] = useState<GradeLabel[]>(['CGC 10', 'CGC Pristine'])
   const [overrides, setOverrides] = useState<CompOverridesMap>(() => loadCompOverrides())
   const [skipped, setSkipped] = useState<SkippedMap>(() => loadSkipped())
-  const [showCosts, setShowCosts] = useState(false)
+  // Mark’s flow: set today’s costs first — panel open by default on desktop.
+  const [showCosts, setShowCosts] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -170,9 +171,10 @@ export default function App() {
           Mark&apos;s grading scan
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--muted)]">
-          Set a raw $ band → work today&apos;s shortlist → buy NM on TCGPlayer → paste eBay CGC 9 /
-          10 / Pristine last sold → keep anything where CGC 9 covers investment (raw + $
-          {costs.gradingFee}) and 10/Pristine is ≥ {costs.minUpsideMultiple}×.
+          Set today&apos;s costs → build the contender list → buy NM on TCGPlayer → paste eBay floor
+          (CGC {costs.floorGrade}) / 10 / Pristine sales (up to 5 in 30 days) → keep anything where
+          the floor covers investment (raw + ${costs.gradingFee}) and 10/Pristine is ≥{' '}
+          {costs.minUpsideMultiple}×. Pokémon + One Piece · EN/JP · all eras.
         </p>
 
         {bestPlay ? (
@@ -245,9 +247,19 @@ export default function App() {
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('candidates')
+                setShowCosts(false)
+              }}
+              className="rounded-full bg-[var(--slab)] px-4 py-2 text-sm font-semibold text-[var(--paper)] shadow-sm transition hover:bg-[var(--slab-mid)]"
+            >
+              Build today&apos;s list ({candidateCardCount})
+            </button>
             {(
               [
-                ['candidates', `Today’s list (${candidateCardCount})`],
+                ['candidates', `Today’s list`],
                 ['plays', `Plays (${playCount})`],
                 ['all', 'Full table'],
               ] as const
@@ -260,7 +272,7 @@ export default function App() {
                   onClick={() => setViewMode(id)}
                   className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     on
-                      ? 'bg-[var(--slab)] text-[var(--paper)]'
+                      ? 'bg-[var(--edge)]/35 text-[#6b5420]'
                       : 'border border-[var(--line)] bg-white/50 text-[var(--muted)]'
                   }`}
                 >
@@ -312,6 +324,8 @@ export default function App() {
             candidates={candidateRows}
             overrides={overrides}
             skippedIds={skippedIds}
+            floorGrade={costs.floorGrade}
+            minUpsideMultiple={costs.minUpsideMultiple}
             onSave={handleSaveOverride}
             onClear={handleClearOverride}
             onSkip={(id) => persistSkipped(skipCard(skipped, id))}
@@ -330,8 +344,9 @@ export default function App() {
 
       <footer className="border-t border-[var(--line)] pt-6 text-xs leading-relaxed text-[var(--muted)]">
         <p>
-          Floor: CGC 9 last sold ≥ raw + grading. Play: also CGC 10/Pristine ≥{' '}
-          {costs.minUpsideMultiple}× investment. Pasted comps stay in this browser only.
+          Floor: CGC {costs.floorGrade} sold (avg last 5 in 30d, else last sale) ≥ raw + grading +
+          shipping. Play: also CGC 10/Pristine ≥ {costs.minUpsideMultiple}× investment. Pasted comps
+          stay in this browser only. See docs/v1-product-decisions.md.
         </p>
       </footer>
     </div>

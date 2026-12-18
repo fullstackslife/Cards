@@ -1,6 +1,6 @@
 import type { CompOverride, CompOverridesMap, CompSource, PlayMetrics } from '../data/types'
 import { displayCardTitle, tcgPlayerBuyUrl } from '../lib/cardIdentity'
-import { money, multiple, pct } from '../lib/calculate'
+import { floorGradeLabel, money, multiple, pct } from '../lib/calculate'
 import { ebaySoldLinksForCard } from '../lib/ebaySearch'
 import { CompCapture } from './CompCapture'
 
@@ -60,7 +60,7 @@ export function PlayTable({
               <th className="px-4 py-3 font-medium">Grade</th>
               <th className="px-4 py-3 font-medium">Raw market</th>
               <th className="px-4 py-3 font-medium">Investment</th>
-              <th className="px-4 py-3 font-medium">CGC 9</th>
+              <th className="px-4 py-3 font-medium">Floor</th>
               <th className="px-4 py-3 font-medium">Upside*</th>
               <th className="px-4 py-3 font-medium">Upside</th>
               <th className="px-4 py-3 font-medium">Edge</th>
@@ -69,11 +69,12 @@ export function PlayTable({
           </thead>
           <tbody>
             {visible.map((row, i) => {
-              const links = ebaySoldLinksForCard(row.card)
+              const links = ebaySoldLinksForCard(row.card, row.floorGrade)
               const buyUrl = tcgPlayerBuyUrl(row.card)
               const title = displayCardTitle(row.card)
               const gradeLink =
                 row.grade === 'CGC Pristine' ? links.pristine : links.cgc10
+              const floorLabel = floorGradeLabel(row.floorGrade)
               return (
                 <tr
                   key={`${row.card.id}-${row.grade}`}
@@ -92,7 +93,9 @@ export function PlayTable({
                       <span className="text-[var(--muted)]">#{row.card.number}</span>
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--muted)]">
+                      {row.card.game === 'one_piece' ? 'One Piece · ' : ''}
                       {row.card.set}
+                      {row.card.edition ? ` · ${row.card.edition}` : ''}
                       {row.card.language !== 'EN' ? ` · ${row.card.language}` : ''}
                     </div>
                     {row.needsCgcComps && (
@@ -129,7 +132,7 @@ export function PlayTable({
                   <td className="px-4 py-3.5 align-top">
                     {row.cgc9SaleCount === 0 ? (
                       <div>
-                        <span className="text-xs text-[#6b5420]">Needs CGC 9</span>
+                        <span className="text-xs text-[#6b5420]">Needs {floorLabel}</span>
                         <div>
                           <a
                             className="text-[11px] font-medium text-[var(--slab)] underline-offset-2 hover:underline"
@@ -240,12 +243,13 @@ export function PlayTable({
                         rel="noreferrer"
                         title={links.cgc9.query}
                       >
-                        CGC 9 →
+                        {floorLabel} →
                       </a>
                       <CompCapture
-                        key={`${row.card.id}:${overrides[row.card.id]?.savedAt ?? 'empty'}`}
+                        key={`${row.card.id}:${overrides[row.card.id]?.savedAt ?? 'empty'}:${row.floorGrade}`}
                         compact
                         card={row.card}
+                        floorGrade={row.floorGrade}
                         override={overrides[row.card.id]}
                         onSave={(patch) => onSaveOverride(row.card.id, patch)}
                         onClear={() => onClearOverride(row.card.id)}
@@ -261,8 +265,8 @@ export function PlayTable({
       <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
         *Upside / floor: <strong className="font-medium text-[var(--ink)]">Override</strong> = your
         eBay paste (this browser); <strong className="font-medium text-[var(--ink)]">Feed</strong> =
-        plays.json (often empty without a paid graded source). Play = CGC 9 ≥ investment and upside
-        ≥ min multiple × investment.
+        plays.json (often empty without a paid graded source). Play = floor grade ≥ investment and
+        upside ≥ min multiple × investment. Lower floor grade under Costs for vintage.
       </p>
     </div>
   )
