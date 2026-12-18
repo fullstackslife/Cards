@@ -44,6 +44,8 @@ export interface CostAssumptions {
   minGradedSales: number
 }
 
+export type CompSource = 'feed' | 'override' | 'missing'
+
 export interface PlayMetrics {
   card: CardPlay
   grade: GradeLabel
@@ -67,10 +69,32 @@ export interface PlayMetrics {
   isPlay: boolean
   /** True when CGC 9 / upside comps are missing — raw scan still useful via eBay links. */
   needsCgcComps: boolean
+  /** Honest label: feed estimate vs localStorage paste override. */
+  cgc9Source: CompSource
+  upsideSource: CompSource
+  hasManualOverride: boolean
 }
+
+/** Manual eBay last-sold paste — persisted in localStorage per card id. */
+export interface GradeOverride {
+  price: number
+  /** ISO date YYYY-MM-DD when known */
+  soldAt?: string
+}
+
+export interface CompOverride {
+  cgc9?: GradeOverride
+  cgc10?: GradeOverride
+  pristine?: GradeOverride
+  savedAt?: string
+}
+
+export type CompOverridesMap = Record<string, CompOverride>
 
 export interface PlaysFeedMeta {
   updatedAt?: string
   sourceLabel: string
   mode: 'sample' | 'live'
 }
+
+export type ViewMode = 'all' | 'candidates' | 'plays'

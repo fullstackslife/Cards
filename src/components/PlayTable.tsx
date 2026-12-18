@@ -1,13 +1,39 @@
-import type { PlayMetrics } from '../data/types'
+import type { CompOverride, CompOverridesMap, CompSource, PlayMetrics } from '../data/types'
 import { money, multiple, pct } from '../lib/calculate'
-import { ebaySoldSearchUrl, queryForCard } from '../lib/ebaySearch'
+import { ebaySoldLinksForCard, ebaySoldSearchUrl, queryForCard } from '../lib/ebaySearch'
+import { CompCapture } from './CompCapture'
 
 interface Props {
   rows: PlayMetrics[]
   playsOnly: boolean
+  overrides: CompOverridesMap
+  onSaveOverride: (cardId: string, patch: CompOverride) => void
+  onClearOverride: (cardId: string) => void
 }
 
-export function PlayTable({ rows, playsOnly }: Props) {
+function SourceBadge({ source }: { source: CompSource }) {
+  if (source === 'missing') return null
+  if (source === 'override') {
+    return (
+      <span className="ml-1 rounded bg-[var(--edge)]/30 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-[#6b5420]">
+        Override
+      </span>
+    )
+  }
+  return (
+    <span className="ml-1 rounded bg-[var(--slab)]/10 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-[var(--slab)]">
+      Feed
+    </span>
+  )
+}
+
+export function PlayTable({
+  rows,
+  playsOnly,
+  overrides,
+  onSaveOverride,
+  onClearOverride,
+}: Props) {
   const visible = playsOnly ? rows.filter((r) => r.isPlay) : rows
 
   if (visible.length === 0) {
@@ -16,7 +42,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
         <p className="display text-3xl text-[var(--slab)]">No plays match</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
           {playsOnly
-            ? 'Turn off “Plays only” to browse the raw band and verify CGC comps on eBay.'
+            ? 'Turn off “Plays only” or use Check on eBay to paste CGC comps for cards in the band.'
             : 'Widen the raw NM band or clear the search.'}
         </p>
       </div>
@@ -26,7 +52,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
   return (
     <div className="rise rise-delay-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white/55 backdrop-blur-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line)] text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
               <th className="px-4 py-3 font-medium">Card</th>
@@ -37,22 +63,17 @@ export function PlayTable({ rows, playsOnly }: Props) {
               <th className="px-4 py-3 font-medium">Upside*</th>
               <th className="px-4 py-3 font-medium">Upside</th>
               <th className="px-4 py-3 font-medium">Edge</th>
-              <th className="px-4 py-3 font-medium">Verify</th>
+              <th className="px-4 py-3 font-medium">Verify / paste</th>
             </tr>
           </thead>
           <tbody>
             {visible.map((row, i) => {
+              const links = ebaySoldLinksForCard(row.card)
               const q = queryForCard(
                 row.card.name,
                 row.card.set,
                 row.card.number,
                 row.grade,
-              )
-              const floorQ = queryForCard(
-                row.card.name,
-                row.card.set,
-                row.card.number,
-                'CGC 9',
               )
               return (
                 <tr
@@ -66,7 +87,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
                   }`}
                   style={{ animationDelay: `${0.03 * i}s` }}
                 >
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     <div className="font-medium text-[var(--ink)]">
                       {row.card.name}{' '}
                       <span className="text-[var(--muted)]">#{row.card.number}</span>
@@ -80,8 +101,13 @@ export function PlayTable({ rows, playsOnly }: Props) {
                         Needs CGC comps
                       </div>
                     )}
+                    {row.hasManualOverride && (
+                      <div className="mt-1 text-[11px] font-medium text-[var(--slab)]">
+                        Manual override on file
+                      </div>
+                    )}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     <span
                       className={`inline-flex rounded px-2 py-0.5 text-xs font-semibold ${
                         row.grade === 'CGC Pristine'
@@ -92,23 +118,23 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       {row.grade}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     <div className="tabular-nums">{money(row.card.rawPrice)}</div>
                     <div className="max-w-[9rem] text-[11px] leading-snug text-[var(--muted)]">
                       {row.card.rawSource}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 tabular-nums text-[var(--muted)]">
+                  <td className="px-4 py-3.5 align-top tabular-nums text-[var(--muted)]">
                     {money(row.investment)}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     {row.cgc9SaleCount === 0 ? (
                       <div>
                         <span className="text-xs text-[#6b5420]">Needs CGC 9</span>
                         <div>
                           <a
                             className="text-[11px] font-medium text-[var(--slab)] underline-offset-2 hover:underline"
-                            href={ebaySoldSearchUrl(floorQ)}
+                            href={links.cgc9.url}
                             target="_blank"
                             rel="noreferrer"
                           >
@@ -118,7 +144,10 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       </div>
                     ) : (
                       <>
-                        <div className="tabular-nums">{money(row.cgc9Value)}</div>
+                        <div className="tabular-nums">
+                          {money(row.cgc9Value)}
+                          <SourceBadge source={row.cgc9Source} />
+                        </div>
                         <div
                           className={`text-[11px] font-medium ${
                             row.floorOk ? 'text-[var(--slab)]' : 'text-[var(--danger)]'
@@ -129,19 +158,22 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       </>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 tabular-nums">
+                  <td className="px-4 py-3.5 align-top tabular-nums">
                     {row.gradedSaleCount === 0 ? (
                       <span className="text-xs text-[#6b5420]">Needs comps</span>
                     ) : (
                       <>
-                        <div>{money(row.gradedPrice)}</div>
+                        <div>
+                          {money(row.gradedPrice)}
+                          <SourceBadge source={row.upsideSource} />
+                        </div>
                         <div className="text-[11px] text-[var(--muted)]">
                           {row.lastSoldAt || 'estimate'}
                         </div>
                       </>
                     )}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     {row.gradedSaleCount === 0 ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : (
@@ -163,7 +195,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       </>
                     )}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 align-top">
                     {row.gradedSaleCount === 0 ? (
                       <span className="text-[var(--muted)]">—</span>
                     ) : (
@@ -181,15 +213,41 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       </>
                     )}
                   </td>
-                  <td className="px-4 py-3.5">
-                    <a
-                      className="text-xs font-medium text-[var(--slab)] underline-offset-2 hover:underline"
-                      href={ebaySoldSearchUrl(q)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      eBay sold →
-                    </a>
+                  <td className="px-4 py-3.5 align-top">
+                    <div className="flex flex-col gap-1">
+                      <a
+                        className="text-xs font-medium text-[var(--slab)] underline-offset-2 hover:underline"
+                        href={ebaySoldSearchUrl(q)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {row.grade} sold →
+                      </a>
+                      <a
+                        className="text-[11px] text-[var(--muted)] underline-offset-2 hover:underline"
+                        href={links.cgc9.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        CGC 9 →
+                      </a>
+                      <a
+                        className="text-[11px] text-[var(--muted)] underline-offset-2 hover:underline"
+                        href={links.pristine.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Pristine →
+                      </a>
+                      <CompCapture
+                        key={`${row.card.id}:${overrides[row.card.id]?.savedAt ?? 'empty'}`}
+                        compact
+                        card={row.card}
+                        override={overrides[row.card.id]}
+                        onSave={(patch) => onSaveOverride(row.card.id, patch)}
+                        onClear={() => onClearOverride(row.card.id)}
+                      />
+                    </div>
                   </td>
                 </tr>
               )
@@ -198,9 +256,10 @@ export function PlayTable({ rows, playsOnly }: Props) {
         </table>
       </div>
       <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
-        *Upside / floor ideally use eBay last sold. Free feed may leave graded empty or fill
-        JustTCG sales-based estimates — always verify on eBay before Fanatics / CGC. Play = CGC 9 ≥
-        investment and upside ≥ min multiple × investment.
+        *Upside / floor: <strong className="font-medium text-[var(--ink)]">Override</strong> = your
+        eBay paste (this browser); <strong className="font-medium text-[var(--ink)]">Feed</strong> =
+        plays.json (often empty without a paid graded source). Play = CGC 9 ≥ investment and upside
+        ≥ min multiple × investment.
       </p>
     </div>
   )

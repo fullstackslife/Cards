@@ -1,4 +1,14 @@
-import type { CardPlay, CostAssumptions, GradeLabel, PlayMetrics, SoldComp } from '../data/types'
+import type {
+  CardPlay,
+  CompOverride,
+  CompOverridesMap,
+  CompSource,
+  CostAssumptions,
+  GradeLabel,
+  PlayMetrics,
+  SoldComp,
+} from '../data/types'
+import { hasAnyOverride } from './compOverrides'
 
 /**
  * Fanatics → CGC → auction defaults (Mark Cook).
@@ -25,6 +35,14 @@ function compsForGrade(card: CardPlay, grade: GradeLabel): SoldComp[] {
   return grade === 'CGC 10' ? card.cgc10 : card.pristine
 }
 
+function sourceFor(
+  hasValue: boolean,
+  fromOverride: boolean,
+): CompSource {
+  if (!hasValue) return 'missing'
+  return fromOverride ? 'override' : 'feed'
+}
+
 export function investmentFor(card: CardPlay, costs: CostAssumptions): number {
   return card.rawPrice + costs.gradingFee + costs.shipping
 }
@@ -33,6 +51,7 @@ export function metricsFor(
   card: CardPlay,
   grade: GradeLabel,
   costs: CostAssumptions,
+  override?: CompOverride,
 ): PlayMetrics {
   const comps = compsForGrade(card, grade)
   const upsideSold = lastSold(comps)
@@ -57,6 +76,12 @@ export function metricsFor(
     floorOk &&
     upsideMultiple >= costs.minUpsideMultiple
 
+  const cgc9FromOverride = Boolean(override?.cgc9 && override.cgc9.price > 0)
+  const upsideFromOverride =
+    grade === 'CGC 10'
+      ? Boolean(override?.cgc10 && override.cgc10.price > 0)
+      : Boolean(override?.pristine && override.pristine.price > 0)
+
   return {
     card,
     grade,
@@ -74,6 +99,9 @@ export function metricsFor(
     roiPct,
     isPlay,
     needsCgcComps,
+    cgc9Source: sourceFor(cgc9Sold != null, cgc9FromOverride),
+    upsideSource: sourceFor(upsideSold != null, upsideFromOverride),
+    hasManualOverride: hasAnyOverride(override),
   }
 }
 
@@ -81,18 +109,21 @@ export function buildPlayboard(
   cards: CardPlay[],
   costs: CostAssumptions,
   grades: GradeLabel[],
+  overrides: CompOverridesMap = {},
 ): PlayMetrics[] {
   const rows: PlayMetrics[] = []
   for (const card of cards) {
+    const override = overrides[card.id]
     for (const grade of grades) {
-      rows.push(metricsFor(card, grade, costs))
+      rows.push(metricsFor(card, grade, costs, override))
     }
   }
   return rows.sort((a, b) => {
     if (a.isPlay !== b.isPlay) return a.isPlay ? -1 : 1
     if (a.needsCgcComps !== b.needsCgcComps) return a.needsCgcComps ? 1 : -1
     if (a.needsCgcComps && b.needsCgcComps) {
-      return a.card.rawPrice - b.card.rawPrice
+      // Candidate queue: cheapest investment / raw first
+      return a.investment - b.investment || a.card.rawPrice - b.card.rawPrice
     }
     return b.upsideMultiple - a.upsideMultiple
   })
