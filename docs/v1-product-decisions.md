@@ -107,10 +107,11 @@ Use these as starting config / settings defaults; always allow override for day 
 
 ## Open questions
 
-Only items still ambiguous after Mark’s answers:
+Only items still ambiguous after Mark’s answers (app already uses eBay sold paste + TCGCSV raw):
 
-1. **Graded comps marketplace(s)** — which source(s) for graded sold/listed prices (e.g. eBay, other)? Not named beyond BIN + auctions and “different from raw.”
-2. **Marketplace fee defaults** — formula includes fees; rate(s) and whether a suggested starter % exists were not specified (manual override still required).
-3. **PSA grade mapping** — when users later pick PSA, how PSA 10 / qualifiers map to the CGC 10+ / break-even-vs-9 model.
-4. **“Near-mint raw”** — confirm NM maps 1:1 to TCGPlayer market value, or if a condition filter is needed beyond market.
-5. **Mobile timing** — v1 desktop only vs thin responsive shell in the same release (ideal later, not required for Mark’s primary use).
+1. **Marketplace fee starter %** — Fanatics take-rate still unknown (UI default 0%; manual override required).
+2. **PSA grade mapping** — when users later pick PSA, how PSA 10 / qualifiers map to the CGC 10+ / break-even-vs-9 model.
+3. **One Piece feed** — TCGCSV Pokémon category is wired; One Piece category / enrichment still to add.
+4. **Feed era window** — product allows all eras; free TCGCSV Action still defaults to sets published since 2023 for time/size caps (`FEED_PUBLISHED_SINCE` overrides).
+5. **Damaged / HP comps** — whether to hard-exclude from sold averages.
+6. **Mobile timing** — v1 desktop only vs thin responsive shell in the same release (ideal later, not required for Mark’s primary use).
