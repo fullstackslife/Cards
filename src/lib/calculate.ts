@@ -25,6 +25,13 @@ export const DEFAULT_COSTS: CostAssumptions = {
   marketplaceFeePct: 0,
   minUpsideMultiple: 2,
   minGradedSales: 1,
+  floorGrade: 9,
+}
+
+export const FLOOR_GRADE_OPTIONS = [9, 8, 7, 6] as const
+
+export function floorGradeLabel(grade: CostAssumptions['floorGrade']): string {
+  return `CGC ${grade}`
 }
 
 /** Comp window / average — locked in docs/v1-product-decisions.md */
@@ -99,11 +106,12 @@ export function metricsFor(
   const comps = compsForGrade(card, grade)
   const upside = compValue(comps)
   const investment = investmentFor(card, costs)
-  const cgc9 = compValue(card.cgc9)
-  const cgc9Value = cgc9.price
-  const cgc9SaleCount = cgc9.saleCount
-  const floorOk = cgc9.sold != null && cgc9Value >= investment
-  const needsCgcComps = !upside.sold || !cgc9.sold
+  // card.cgc9 holds floor-grade comps (CGC 9 by default; lower when Mark dials vintage).
+  const floor = compValue(card.cgc9)
+  const cgc9Value = floor.price
+  const cgc9SaleCount = floor.saleCount
+  const floorOk = floor.sold != null && cgc9Value >= investment
+  const needsCgcComps = !upside.sold || !floor.sold
 
   const gradedPrice = upside.price
   const lastSoldAt = upside.lastSoldAt
@@ -113,9 +121,11 @@ export function metricsFor(
   const netProceeds = gradedPrice - feesOnSale
   const edge = upside.sold ? netProceeds - investment : 0
   const roiPct = upside.sold && investment > 0 ? (edge / investment) * 100 : 0
+  // Prefer saleCount from averaged comps when multi-sale paste is present.
+  const upsideSaleCount = Math.max(upside.saleCount, comps.length)
   const isPlay =
     !needsCgcComps &&
-    comps.length >= costs.minGradedSales &&
+    upsideSaleCount >= costs.minGradedSales &&
     floorOk &&
     upsideMultiple >= costs.minUpsideMultiple
 
@@ -134,6 +144,7 @@ export function metricsFor(
     investment,
     cgc9Value,
     cgc9SaleCount,
+    floorGrade: costs.floorGrade ?? 9,
     floorOk,
     upsideMultiple,
     feesOnSale,
@@ -142,7 +153,7 @@ export function metricsFor(
     roiPct,
     isPlay,
     needsCgcComps,
-    cgc9Source: sourceFor(cgc9.sold != null, cgc9FromOverride),
+    cgc9Source: sourceFor(floor.sold != null, cgc9FromOverride),
     upsideSource: sourceFor(upside.sold != null, upsideFromOverride),
     hasManualOverride: hasAnyOverride(override),
   }

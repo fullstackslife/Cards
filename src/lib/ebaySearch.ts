@@ -1,17 +1,25 @@
-import type { CardPlay } from '../data/types'
+import type { CardPlay, FloorGrade } from '../data/types'
 import { cleanCardName } from './cardIdentity'
 
 /** Deep-link helpers so users can verify comps without leaving the app flow. */
 
-export function ebaySoldSearchUrl(query: string): string {
+/** eBay category: Pokémon TCG. One Piece uses broader CCG search (no tight category). */
+const EBAY_POKEMON_CATEGORY = '183454'
+
+export function ebaySoldSearchUrl(
+  query: string,
+  opts?: { game?: CardPlay['game'] },
+): string {
   const params = new URLSearchParams({
     _nkw: query,
-    // Pokémon TCG category — tighter results than “all categories”
-    _sacat: '183454',
     LH_Sold: '1',
     LH_Complete: '1',
     rt: 'nc',
   })
+  // Pokémon gets a tight category; One Piece / other stay unscoped so listings match.
+  if (opts?.game !== 'one_piece') {
+    params.set('_sacat', EBAY_POKEMON_CATEGORY)
+  }
   return `https://www.ebay.com/sch/i.html?${params.toString()}`
 }
 
@@ -24,12 +32,13 @@ export function queryForCard(
   set: string,
   number: string,
   grade: string,
-  opts?: { game?: CardPlay['game'] },
+  opts?: { game?: CardPlay['game']; edition?: CardPlay['edition']; language?: CardPlay['language'] },
 ): string {
   const clean = cleanCardName(name, number)
   const num = number.trim()
   const setBit = set
     .replace(/^Scarlet\s*&\s*Violet\s+/i, '')
+    .replace(/^OP\d+:\s*/i, '')
     .replace(/\s+/g, ' ')
     .trim()
   const gameBit =
@@ -38,34 +47,47 @@ export function queryForCard(
       : opts?.game === 'pokemon' || !opts?.game
         ? 'Pokemon'
         : ''
+  const editionBit =
+    opts?.edition === '1st'
+      ? '1st Edition'
+      : opts?.edition === 'unlimited'
+        ? 'Unlimited'
+        : opts?.edition === 'shadowless'
+          ? 'Shadowless'
+          : ''
+  const langBit = opts?.language === 'JP' ? 'Japanese' : ''
 
-  // Prefer: Name + collector number + grade + game
-  // Set helps when the number is shared across sets; keep it short.
-  const parts = [clean, num, setBit, grade, gameBit].filter(Boolean)
+  // Prefer: Name + collector number + grade + game (+ edition / language when known)
+  const parts = [clean, num, setBit, grade, gameBit, editionBit, langBit].filter(Boolean)
   return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
 export type EbayGradeKey = 'cgc9' | 'cgc10' | 'pristine'
 
-const GRADE_LABEL: Record<EbayGradeKey, string> = {
-  cgc9: 'CGC 9',
-  cgc10: 'CGC 10',
-  pristine: 'CGC Pristine',
-}
-
-/** One-click sold searches for CGC 9 / 10 / Pristine (candidate workflow). */
-export function ebaySoldLinksForCard(card: CardPlay): Record<
-  EbayGradeKey,
-  { label: string; url: string; query: string }
-> {
+/** One-click sold searches for floor grade / 10 / Pristine (candidate workflow). */
+export function ebaySoldLinksForCard(
+  card: CardPlay,
+  floorGrade: FloorGrade = 9,
+): Record<EbayGradeKey, { label: string; url: string; query: string }> {
+  const gradeLabels: Record<EbayGradeKey, string> = {
+    cgc9: `CGC ${floorGrade}`,
+    cgc10: 'CGC 10',
+    pristine: 'CGC Pristine',
+  }
   const keys: EbayGradeKey[] = ['cgc9', 'cgc10', 'pristine']
   const out = {} as Record<EbayGradeKey, { label: string; url: string; query: string }>
   for (const key of keys) {
-    const label = GRADE_LABEL[key]
+    const label = gradeLabels[key]
     const q = queryForCard(card.name, card.set, card.number, label, {
       game: card.game,
+      edition: card.edition,
+      language: card.language,
     })
-    out[key] = { label, url: ebaySoldSearchUrl(q), query: q }
+    out[key] = {
+      label,
+      url: ebaySoldSearchUrl(q, { game: card.game }),
+      query: q,
+    }
   }
   return out
 }

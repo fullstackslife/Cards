@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { CardPlay, CompOverride, GradeOverride } from '../data/types'
+import type { CardPlay, CompOverride, FloorGrade, GradeOverride, GradeSale } from '../data/types'
+import { floorGradeLabel } from '../lib/calculate'
 import { ebaySoldLinksForCard } from '../lib/ebaySearch'
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   onClear: () => void
   /** Compact inline in table vs expanded panel */
   compact?: boolean
+  /** Break-even grade for floor slot / eBay links (default 9). */
+  floorGrade?: FloorGrade
 }
 
 function parsePrice(raw: string): number | undefined {
@@ -17,6 +20,55 @@ function parsePrice(raw: string): number | undefined {
   const n = Number(cleaned)
   if (!Number.isFinite(n) || n <= 0) return undefined
   return n
+}
+
+/** Parse multi-line paste: "42", "45 2026-03-10", "$38 · 3/10/2026" */
+function parseSalesPaste(raw: string): GradeSale[] {
+  const lines = raw
+    .split(/[\n;]+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const out: GradeSale[] = []
+  for (const line of lines) {
+    const priceMatch = line.match(/\$?\s*([\d]+(?:\.\d+)?)/)
+    if (!priceMatch) continue
+    const price = Number(priceMatch[1])
+    if (!Number.isFinite(price) || price <= 0) continue
+    const dateMatch = line.match(/(\d{4}-\d{2}-\d{2})|(\d{1,2}\/\d{1,2}\/\d{2,4})/)
+    let soldAt: string | undefined
+    if (dateMatch?.[1]) {
+      soldAt = dateMatch[1]
+    } else if (dateMatch?.[2]) {
+      const parts = dateMatch[2].split('/').map(Number)
+      const [a, b, c] = parts
+      if (a && b && c) {
+        const year = c < 100 ? 2000 + c : c
+        soldAt = `${year}-${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`
+      }
+    }
+    out.push({ price, soldAt })
+  }
+  return out.slice(0, 5)
+}
+
+function salesToOverride(sales: GradeSale[]): GradeOverride | undefined {
+  const clean = sales.filter((s) => Number.isFinite(s.price) && s.price > 0)
+  if (clean.length === 0) return undefined
+  const sorted = [...clean].sort((a, b) => (b.soldAt ?? '').localeCompare(a.soldAt ?? ''))
+  const newest = sorted[0]!
+  return {
+    price: newest.price,
+    soldAt: newest.soldAt,
+    sales: clean.length > 1 ? clean : undefined,
+  }
+}
+
+function initialSales(g: GradeOverride | undefined): GradeSale[] {
+  if (!g) return [{ price: 0, soldAt: '' }]
+  if (g.sales?.length) {
+    return g.sales.map((s) => ({ price: s.price, soldAt: s.soldAt ?? '' }))
+  }
+  return [{ price: g.price, soldAt: g.soldAt ?? '' }]
 }
 
 function GradeFields({
@@ -30,19 +82,34 @@ function GradeFields({
   initial: GradeOverride | undefined
   onChange: (next: GradeOverride | undefined) => void
 }) {
-  const [price, setPrice] = useState(initial?.price ? String(initial.price) : '')
-  const [soldAt, setSoldAt] = useState(initial?.soldAt ?? '')
+  const [sales, setSales] = useState<GradeSale[]>(() => initialSales(initial))
+  const [bulk, setBulk] = useState('')
 
-  const commit = (nextPrice: string, nextSold: string) => {
-    const p = parsePrice(nextPrice)
-    if (p == null) {
-      onChange(undefined)
-      return
-    }
-    onChange({
-      price: p,
-      soldAt: nextSold.trim() || undefined,
-    })
+  const commit = (next: GradeSale[]) => {
+    setSales(next)
+    onChange(salesToOverride(next))
+  }
+
+  const updateRow = (index: number, patch: Partial<GradeSale>) => {
+    const next = sales.map((s, i) => (i === index ? { ...s, ...patch } : s))
+    commit(next)
+  }
+
+  const addRow = () => {
+    if (sales.length >= 5) return
+    commit([...sales, { price: 0, soldAt: '' }])
+  }
+
+  const removeRow = (index: number) => {
+    const next = sales.filter((_, i) => i !== index)
+    commit(next.length ? next : [{ price: 0, soldAt: '' }])
+  }
+
+  const applyBulk = () => {
+    const parsed = parseSalesPaste(bulk)
+    if (!parsed.length) return
+    commit(parsed)
+    setBulk('')
   }
 
   return (
@@ -60,47 +127,93 @@ function GradeFields({
           eBay sold →
         </a>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <label className="flex min-w-[7rem] flex-1 flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
-            Last sold $
-          </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="e.g. 42"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            onBlur={() => commit(price, soldAt)}
-            className="rounded-md border border-[var(--line)] bg-white px-2.5 py-1.5 text-sm tabular-nums outline-none focus:ring-2 focus:ring-[var(--edge)]/40"
-          />
-        </label>
-        <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
-            Sold date (opt.)
-          </span>
-          <input
-            type="date"
-            value={soldAt}
-            onChange={(e) => {
-              setSoldAt(e.target.value)
-              commit(price, e.target.value)
-            }}
-            className="rounded-md border border-[var(--line)] bg-white px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--edge)]/40"
-          />
-        </label>
+
+      <div className="space-y-2">
+        {sales.map((sale, i) => (
+          <div key={i} className="flex flex-wrap gap-2">
+            <label className="flex min-w-[6.5rem] flex-1 flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                Sale {i + 1} $
+              </span>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 42"
+                value={sale.price ? String(sale.price) : ''}
+                onChange={(e) => {
+                  const p = parsePrice(e.target.value)
+                  updateRow(i, { price: p ?? 0 })
+                }}
+                className="rounded-md border border-[var(--line)] bg-white px-2.5 py-1.5 text-sm tabular-nums outline-none focus:ring-2 focus:ring-[var(--edge)]/40"
+              />
+            </label>
+            <label className="flex min-w-[7.5rem] flex-1 flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                Date (opt.)
+              </span>
+              <input
+                type="date"
+                value={sale.soldAt ?? ''}
+                onChange={(e) => updateRow(i, { soldAt: e.target.value })}
+                className="rounded-md border border-[var(--line)] bg-white px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--edge)]/40"
+              />
+            </label>
+            {sales.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => removeRow(i)}
+                className="self-end pb-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--danger)]"
+                aria-label={`Remove sale ${i + 1}`}
+              >
+                ✕
+              </button>
+            ) : null}
+          </div>
+        ))}
       </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {sales.length < 5 ? (
+          <button
+            type="button"
+            onClick={addRow}
+            className="text-[11px] font-medium text-[var(--slab)] underline-offset-2 hover:underline"
+          >
+            + Add sale (up to 5)
+          </button>
+        ) : null}
+      </div>
+
+      <label className="mt-2 flex flex-col gap-1">
+        <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+          Or paste up to 5 lines
+        </span>
+        <textarea
+          rows={2}
+          placeholder={'42\n45 2026-03-10\n38'}
+          value={bulk}
+          onChange={(e) => setBulk(e.target.value)}
+          onBlur={applyBulk}
+          className="rounded-md border border-[var(--line)] bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[var(--edge)]/40"
+        />
+      </label>
     </div>
   )
 }
 
 /**
- * Paste eBay last-sold CGC 9 / 10 / Pristine for a card.
- * Saved to localStorage — recomputes floor / upside / play without a paid API.
- * Parent should remount with key={card.id + savedAt} when override changes.
+ * Paste eBay sold CGC floor / 10 / Pristine for a card.
+ * Supports multi-sale (last 5 in 30 days) — saved to localStorage.
  */
-export function CompCapture({ card, override, onSave, onClear, compact }: Props) {
-  const links = ebaySoldLinksForCard(card)
+export function CompCapture({
+  card,
+  override,
+  onSave,
+  onClear,
+  compact,
+  floorGrade = 9,
+}: Props) {
+  const links = ebaySoldLinksForCard(card, floorGrade)
   const [draft, setDraft] = useState<CompOverride>(() => override ?? {})
   const [open, setOpen] = useState(!compact)
 
@@ -139,7 +252,7 @@ export function CompCapture({ card, override, onSave, onClear, compact }: Props)
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-medium text-[var(--ink)]">
-            Paste eBay last sold
+            Paste eBay sold comps
             {compact ? (
               <span className="text-[var(--muted)]">
                 {' '}
@@ -148,8 +261,8 @@ export function CompCapture({ card, override, onSave, onClear, compact }: Props)
             ) : null}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-            Open each eBay sold link → copy the latest CGC price → paste here. Saved in this
-            browser (override, not feed).
+            Open each eBay sold link → paste up to 5 recent sales (30 days). Value = avg of last 5
+            in-window, else last sale. Saved in this browser.
           </p>
         </div>
         {compact && (
@@ -165,7 +278,7 @@ export function CompCapture({ card, override, onSave, onClear, compact }: Props)
 
       <div className="grid gap-2 sm:grid-cols-3">
         <GradeFields
-          label="CGC 9 (floor)"
+          label={`${floorGradeLabel(floorGrade)} (floor)`}
           ebayUrl={links.cgc9.url}
           initial={draft.cgc9}
           onChange={(g) => setGrade('cgc9', g)}

@@ -1,4 +1,5 @@
-import type { CostAssumptions } from '../data/types'
+import type { CostAssumptions, FloorGrade } from '../data/types'
+import { FLOOR_GRADE_OPTIONS, floorGradeLabel } from '../lib/calculate'
 
 interface Props {
   costs: CostAssumptions
@@ -53,12 +54,12 @@ export function Assumptions({ costs, onChange }: Props) {
     <section className="rise rise-delay-2 rounded-2xl border border-[var(--line)] bg-white/50 p-5 backdrop-blur-sm">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
-          <h2 className="display text-2xl text-[var(--slab)]">Cost assumptions</h2>
+          <h2 className="display text-2xl text-[var(--slab)]">Today&apos;s costs</h2>
           <p className="mt-1 max-w-xl text-sm text-[var(--muted)]">
-            Fanatics path: buy TCGPlayer market raw → CGC grade → auction. Investment = raw +
-            grading fee + shipping (set for the day). Floor = CGC 9 comps ≥ investment; play when
-            10/Pristine comps ≥ {costs.minUpsideMultiple}× investment. Comp value averages last 5
-            sales in 30 days (else last sale) — see docs/v1-product-decisions.md.
+            Set values for today, then build the contender list. Investment = raw + grading +
+            shipping. Floor = {floorGradeLabel(costs.floorGrade)} comps ≥ investment; play when
+            10/Pristine ≥ {costs.minUpsideMultiple}×. Comp value = avg of last 5 sales in 30 days
+            (else last sale).
           </p>
         </div>
       </div>
@@ -93,6 +94,29 @@ export function Assumptions({ costs, onChange }: Props) {
           onChange={(marketplaceFeePct) => set({ marketplaceFeePct })}
           hint="Default 0% — enter your Fanatics take-rate if known; we don’t invent one."
         />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--muted)]">
+            Floor / compare grade
+          </span>
+          <div className="flex items-center gap-2 rounded-md border border-[var(--line)] bg-white/60 px-3 py-2">
+            <select
+              className="w-full bg-transparent text-sm outline-none"
+              value={costs.floorGrade}
+              onChange={(e) => set({ floorGrade: Number(e.target.value) as FloorGrade })}
+            >
+              {FLOOR_GRADE_OPTIONS.map((g) => (
+                <option key={g} value={g}>
+                  CGC {g}
+                  {g === 9 ? ' (default)' : g < 9 ? ' — vintage / softer floor' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="text-[11px] leading-snug text-[var(--muted)]">
+            Break-even vs this grade. Lower for vintage when a 9 floor is too strict — paste that
+            grade&apos;s sold comps in the floor slot.
+          </span>
+        </label>
         <Field
           label="Min upside multiple"
           value={costs.minUpsideMultiple}
