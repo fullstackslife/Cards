@@ -211,12 +211,26 @@ function emptyComps() {
   return { cgc9: [], cgc10: [], pristine: [] }
 }
 
+function cleanProductName(name, number) {
+  let n = String(name ?? '').replace(/\s+/g, ' ').trim()
+  n = n.replace(/\s+-\s+\d+\/\d+\s*$/i, '').trim()
+  if (number) {
+    const escaped = String(number).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    n = n.replace(new RegExp(`\\s*[-–]?\\s*#?${escaped}\\s*$`, 'i'), '').trim()
+  }
+  return n || String(name ?? '').trim()
+}
+
 function toCardPlay(c, graded = emptyComps()) {
   const hasGraded =
     graded.cgc9.length + graded.cgc10.length + graded.pristine.length > 0
+  const buyUrl =
+    typeof c.tcgUrl === 'string' && c.tcgUrl.startsWith('http')
+      ? c.tcgUrl
+      : `https://www.tcgplayer.com/product/${c.productId}`
   return {
     id: `tcg-${c.productId}`,
-    name: c.name,
+    name: cleanProductName(c.name, c.number),
     set: c.set,
     number: c.number,
     game: 'pokemon',
@@ -228,12 +242,14 @@ function toCardPlay(c, graded = emptyComps()) {
     cgc9: graded.cgc9,
     cgc10: graded.cgc10,
     pristine: graded.pristine,
+    tcgPlayerProductId: c.productId,
+    tcgPlayerUrl: buyUrl,
+    rarity: c.rarity || undefined,
     notes: [
       `${c.rarity || 'Unknown rarity'} · ${c.subType}`,
-      `TCGPlayer product ${c.productId}`,
       hasGraded
         ? 'Graded fields are JustTCG sales-based estimates — verify eBay last sold'
-        : 'No free graded comps wired — use eBay sold links to verify CGC 9 / 10 / Pristine',
+        : 'Paste eBay CGC 9 / 10 / Pristine last sold to flag plays',
     ].join(' · '),
   }
 }

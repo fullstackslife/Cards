@@ -37,7 +37,8 @@ export async function loadPlays(): Promise<{
   return {
     plays: samplePlays,
     mode: DATA_MODE,
-    sourceLabel: 'bundled sample comps (feed empty — run npm run build:plays)',
+    sourceLabel:
+      'DEMO sample only — fake comps; run npm run build:plays or the Update plays feed Action',
     updatedAt: undefined,
   }
 }

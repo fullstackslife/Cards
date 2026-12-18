@@ -1,6 +1,7 @@
 import type { CompOverride, CompOverridesMap, CompSource, PlayMetrics } from '../data/types'
+import { displayCardTitle, tcgPlayerBuyUrl } from '../lib/cardIdentity'
 import { money, multiple, pct } from '../lib/calculate'
-import { ebaySoldLinksForCard, ebaySoldSearchUrl, queryForCard } from '../lib/ebaySearch'
+import { ebaySoldLinksForCard } from '../lib/ebaySearch'
 import { CompCapture } from './CompCapture'
 
 interface Props {
@@ -69,12 +70,10 @@ export function PlayTable({
           <tbody>
             {visible.map((row, i) => {
               const links = ebaySoldLinksForCard(row.card)
-              const q = queryForCard(
-                row.card.name,
-                row.card.set,
-                row.card.number,
-                row.grade,
-              )
+              const buyUrl = tcgPlayerBuyUrl(row.card)
+              const title = displayCardTitle(row.card)
+              const gradeLink =
+                row.grade === 'CGC Pristine' ? links.pristine : links.cgc10
               return (
                 <tr
                   key={`${row.card.id}-${row.grade}`}
@@ -89,7 +88,7 @@ export function PlayTable({
                 >
                   <td className="px-4 py-3.5 align-top">
                     <div className="font-medium text-[var(--ink)]">
-                      {row.card.name}{' '}
+                      {title}{' '}
                       <span className="text-[var(--muted)]">#{row.card.number}</span>
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--muted)]">
@@ -215,11 +214,22 @@ export function PlayTable({
                   </td>
                   <td className="px-4 py-3.5 align-top">
                     <div className="flex flex-col gap-1">
+                      {buyUrl ? (
+                        <a
+                          className="text-xs font-semibold text-[var(--slab)] underline-offset-2 hover:underline"
+                          href={buyUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Buy raw →
+                        </a>
+                      ) : null}
                       <a
                         className="text-xs font-medium text-[var(--slab)] underline-offset-2 hover:underline"
-                        href={ebaySoldSearchUrl(q)}
+                        href={gradeLink.url}
                         target="_blank"
                         rel="noreferrer"
+                        title={gradeLink.query}
                       >
                         {row.grade} sold →
                       </a>
@@ -228,16 +238,9 @@ export function PlayTable({
                         href={links.cgc9.url}
                         target="_blank"
                         rel="noreferrer"
+                        title={links.cgc9.query}
                       >
                         CGC 9 →
-                      </a>
-                      <a
-                        className="text-[11px] text-[var(--muted)] underline-offset-2 hover:underline"
-                        href={links.pristine.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Pristine →
                       </a>
                       <CompCapture
                         key={`${row.card.id}:${overrides[row.card.id]?.savedAt ?? 'empty'}`}

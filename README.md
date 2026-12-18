@@ -78,14 +78,16 @@ The update workflow commits `plays.json` only when content changes (avoids empty
 
 ## Day-to-day (Mark)
 
+This is meant to **change the routine**: a short daily shortlist with working buy + sold links — not a 400-row empty spreadsheet of sample comps.
+
 1. Open the Pages site (or local preview after `npm run build:plays`).
-2. Confirm **Price feed** shows Live + a recent `updatedAt` (stale/empty is called out).
-3. Set the **raw band** ($X–$Y).
-4. Use **Check on eBay** (default when graded comps are empty) — queue sorted by investment.
-5. For each candidate: open **CGC 9 / CGC 10 / Pristine sold** links → paste last sold (optional date) → **Save comps**.
-6. Overrides persist in **this browser** (`localStorage`) and recompute floor / upside / play. Labels show **Override** vs **Feed**.
-7. Switch to **Plays only** once pasted comps flag plays. Clear overrides per card anytime.
-8. If floor covers investment (raw + $11) and upside ≥ 2× → Fanatics / CGC path.
+2. Confirm **Price feed** shows Live + a recent `updatedAt` (ignore anything labeled DEMO/sample).
+3. Set the **raw band** (default **$3–$30** for low-cost Fanatics plays; change $X–$Y anytime).
+4. Stay on **Today’s list** — top ~20 cheapest investment cards still missing CGC comps.
+5. For each card: **Buy raw (TCGPlayer)** → open **CGC 9 / 10 / Pristine sold** (Pokémon category, cleaned queries) → paste last sold → **Save comps** (or **Skip**).
+6. Overrides stay in **this browser** and recompute floor / upside / play.
+7. Switch to **Plays** when pasted comps clear Mark’s rules (CGC 9 ≥ inv., 10/Pristine ≥ 2×).
+8. Full table is optional dump — not the daily path.
 
 ## Client discovery
 

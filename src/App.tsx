@@ -5,7 +5,6 @@ import { FeedStatus } from './components/FeedStatus'
 import { PlayTable } from './components/PlayTable'
 import { loadPlays } from './data/loadPlays'
 import type {
-  CardPlay,
   CompOverride,
   CompOverridesMap,
   CostAssumptions,
@@ -21,11 +20,19 @@ import {
   saveCompOverrides,
   upsertCompOverride,
 } from './lib/compOverrides'
+import {
+  clearSkipped,
+  loadSkipped,
+  saveSkipped,
+  skipCard,
+  type SkippedMap,
+} from './lib/sessionSkip'
 
-const DEFAULT_RAW_RANGE: RawPriceRange = { min: 0, max: 100 }
+/** Mark’s useful band: cheap enough that CGC 9 can cover inv. after $11 grade. */
+const DEFAULT_RAW_RANGE: RawPriceRange = { min: 3, max: 30 }
 
 export default function App() {
-  const [plays, setPlays] = useState<CardPlay[]>([])
+  const [plays, setPlays] = useState<Awaited<ReturnType<typeof loadPlays>>['plays']>([])
   const [sourceLabel, setSourceLabel] = useState('loading…')
   const [updatedAt, setUpdatedAt] = useState<string | undefined>()
   const [mode, setMode] = useState<'sample' | 'live'>('sample')
@@ -35,6 +42,8 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('candidates')
   const [grades, setGrades] = useState<GradeLabel[]>(['CGC 10', 'CGC Pristine'])
   const [overrides, setOverrides] = useState<CompOverridesMap>(() => loadCompOverrides())
+  const [skipped, setSkipped] = useState<SkippedMap>(() => loadSkipped())
+  const [showCosts, setShowCosts] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -44,12 +53,9 @@ export default function App() {
       setMode(result.mode)
       setSourceLabel(result.sourceLabel)
       setUpdatedAt(result.updatedAt)
-      // Live TCGCSV feeds rarely have graded comps — default to candidate queue.
+      // Live feed has no graded comps — session queue is the product.
       if (result.mode === 'live') {
-        const needs = result.plays.filter(
-          (c) => c.cgc9.length === 0 || (c.cgc10.length === 0 && c.pristine.length === 0),
-        ).length
-        setViewMode(needs > result.plays.length * 0.5 ? 'candidates' : 'all')
+        setViewMode('candidates')
       } else {
         setViewMode('all')
       }
@@ -62,6 +68,11 @@ export default function App() {
   const persistOverrides = (next: CompOverridesMap) => {
     setOverrides(next)
     saveCompOverrides(next)
+  }
+
+  const persistSkipped = (next: SkippedMap) => {
+    setSkipped(next)
+    saveSkipped(next)
   }
 
   const handleSaveOverride = (cardId: string, patch: CompOverride) => {
@@ -97,8 +108,10 @@ export default function App() {
     [cardsWithOverrides, costs, grades, overrides],
   )
 
-  const playCount = rows.filter((r) => r.isPlay).length
-  const needsCompsCount = rows.filter((r) => r.needsCgcComps).length
+  const playCount = useMemo(() => {
+    const ids = new Set(rows.filter((r) => r.isPlay).map((r) => r.card.id))
+    return ids.size
+  }, [rows])
   const candidateRows = useMemo(
     () =>
       rows
@@ -113,9 +126,12 @@ export default function App() {
     const ids = new Set(candidateRows.map((r) => r.card.id))
     return ids.size
   }, [candidateRows])
+  /** Unique cards still missing CGC comps — not grade-duplicated table rows. */
+  const needsCompsCount = candidateCardCount
 
-  const best = rows.find((r) => r.isPlay) ?? rows.find((r) => !r.needsCgcComps) ?? rows[0]
+  const bestPlay = rows.find((r) => r.isPlay)
   const overrideCount = Object.keys(overrides).length
+  const skippedIds = useMemo(() => new Set(Object.keys(skipped)), [skipped])
 
   const toggleGrade = (grade: GradeLabel) => {
     setGrades((prev) => {
@@ -129,7 +145,7 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
-      <header className="rise mb-8">
+      <header className="rise mb-6">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--slab)]">
             Slab Edge
@@ -137,85 +153,48 @@ export default function App() {
           <span
             className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
               mode === 'sample'
-                ? 'bg-[var(--edge)]/25 text-[#6b5420]'
+                ? 'bg-[var(--danger)]/15 text-[var(--danger)]'
                 : 'bg-[var(--slab)]/15 text-[var(--slab)]'
             }`}
           >
-            {mode === 'sample' ? 'Sample data' : 'Live feed'}
+            {mode === 'sample' ? 'Demo only — not Mark’s list' : 'Live TCGCSV'}
           </span>
           {overrideCount > 0 && (
             <span className="rounded-full border border-[var(--edge)]/40 bg-[var(--edge)]/20 px-2.5 py-1 text-[11px] font-medium text-[#6b5420]">
-              {overrideCount} pasted override{overrideCount === 1 ? '' : 's'}
+              {overrideCount} pasted · {playCount} play{playCount === 1 ? '' : 's'}
             </span>
           )}
         </div>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-          <div>
-            <h1 className="display text-[clamp(2.6rem,7vw,4.4rem)] leading-[0.95] text-[var(--ink)]">
-              Scan low-cost raw for CGC plays
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-              Set a raw price band, open eBay sold for CGC 9 / 10 / Pristine, paste last sold, and
-              see if floor covers investment (raw + $11) with upside ≥ {costs.minUpsideMultiple}× —
-              Fanatics grades and auctions.
-            </p>
-          </div>
+        <h1 className="display mt-5 text-[clamp(2.2rem,6vw,3.6rem)] leading-[0.95] text-[var(--ink)]">
+          Mark&apos;s grading scan
+        </h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--muted)]">
+          Set a raw $ band → work today&apos;s shortlist → buy NM on TCGPlayer → paste eBay CGC 9 /
+          10 / Pristine last sold → keep anything where CGC 9 covers investment (raw + $
+          {costs.gradingFee}) and 10/Pristine is ≥ {costs.minUpsideMultiple}×.
+        </p>
 
-          <div className="slab-sheen edge-pulse relative overflow-hidden rounded-2xl p-5 text-[var(--paper)]">
-            <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[var(--edge)]/20 blur-2xl" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--edge-bright)]">
-              {best?.isPlay ? 'Top upside in band' : 'Top card in band'}
+        {bestPlay ? (
+          <div className="mt-5 max-w-xl rounded-2xl border border-[var(--edge)]/40 bg-[var(--edge)]/15 px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6b5420]">
+              Cleared play in band
             </p>
-            {best ? (
-              <>
-                <p className="display mt-2 text-3xl leading-tight">
-                  {best.card.name}{' '}
-                  <span className="text-[var(--edge-bright)]">{best.grade}</span>
-                </p>
-                <p className="mt-1 text-sm text-white/70">
-                  {best.card.set} · #{best.card.number} · raw {money(best.card.rawPrice)}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-6">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">Investment</p>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {money(best.investment)}
-                    </p>
-                  </div>
-                  {best.needsCgcComps ? (
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-white/50">Status</p>
-                      <p className="text-lg font-semibold text-[var(--edge-bright)]">
-                        Needs CGC comps
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider text-white/50">Upside</p>
-                        <p className="text-2xl font-semibold tabular-nums">
-                          {multiple(best.upsideMultiple)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider text-white/50">
-                          CGC 9
-                        </p>
-                        <p className="text-2xl font-semibold tabular-nums">
-                          {best.cgc9SaleCount === 0 ? '—' : money(best.cgc9Value)}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="mt-3 text-sm text-white/70">No cards in this raw band…</p>
-            )}
+            <p className="mt-1 font-medium text-[var(--ink)]">
+              {bestPlay.card.name} · {bestPlay.grade} · {multiple(bestPlay.upsideMultiple)} upside ·
+              inv. {money(bestPlay.investment)}
+            </p>
           </div>
-        </div>
+        ) : null}
       </header>
+
+      {mode === 'sample' && (
+        <div className="mb-6 rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger)]/[0.08] px-4 py-3 text-sm text-[var(--danger)]">
+          Bundled sample comps are <strong>fake demo numbers</strong> — they do not change Mark&apos;s
+          buying routine. Deploy/live needs <code className="text-[var(--ink)]">plays.json</code>{' '}
+          from the TCGCSV Action.
+        </div>
+      )}
 
       <FeedStatus
         meta={{ sourceLabel, updatedAt, mode }}
@@ -230,7 +209,7 @@ export default function App() {
               Raw price range
             </p>
             <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-              Mark’s filter: only scan cards between $X and $Y (TCGCSV market ≈ NM)
+              Only scan cards between $X and $Y (default $3–$30 for low-cost Fanatics plays)
             </p>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -260,7 +239,7 @@ export default function App() {
             />
           </label>
           <p className="text-xs text-[var(--muted)] sm:ml-auto">
-            Showing {filteredCards.length} of {plays.length} cards
+            {filteredCards.length} cards in band
           </p>
         </div>
 
@@ -268,9 +247,9 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['candidates', `Check on eBay (${candidateCardCount})`],
-                ['all', 'All rows'],
-                ['plays', `Plays only (${playCount})`],
+                ['candidates', `Today’s list (${candidateCardCount})`],
+                ['plays', `Plays (${playCount})`],
+                ['all', 'Full table'],
               ] as const
             ).map(([id, label]) => {
               const on = viewMode === id
@@ -289,6 +268,13 @@ export default function App() {
                 </button>
               )
             })}
+            <button
+              type="button"
+              onClick={() => setShowCosts((v) => !v)}
+              className="rounded-full border border-[var(--line)] bg-white/50 px-3.5 py-1.5 text-sm text-[var(--muted)]"
+            >
+              {showCosts ? 'Hide costs' : 'Costs'}
+            </button>
             <span className="mx-1 hidden h-5 w-px bg-[var(--line)] sm:inline-block" />
             {(['CGC 10', 'CGC Pristine'] as GradeLabel[]).map((g) => {
               const on = grades.includes(g)
@@ -320,13 +306,16 @@ export default function App() {
       </div>
 
       <div className="mb-8 space-y-6">
-        <Assumptions costs={costs} onChange={setCosts} />
+        {showCosts ? <Assumptions costs={costs} onChange={setCosts} /> : null}
         {viewMode === 'candidates' ? (
           <CandidateQueue
             candidates={candidateRows}
             overrides={overrides}
+            skippedIds={skippedIds}
             onSave={handleSaveOverride}
             onClear={handleClearOverride}
+            onSkip={(id) => persistSkipped(skipCard(skipped, id))}
+            onUnskipAll={() => persistSkipped(clearSkipped())}
           />
         ) : (
           <PlayTable
@@ -341,16 +330,8 @@ export default function App() {
 
       <footer className="border-t border-[var(--line)] pt-6 text-xs leading-relaxed text-[var(--muted)]">
         <p>
-          Formula: (raw + grading) ≤ CGC 9 last sold, and CGC 10/Pristine ≥{' '}
-          {costs.minUpsideMultiple}× investment. Data:{' '}
-          <span className="text-[var(--ink)]">{sourceLabel}</span>
-          {mode === 'sample'
-            ? ' — sample fallback (live feed empty).'
-            : ' — live TCGCSV feed; paste eBay last sold for graded comps (no free sold API).'}{' '}
-          Pasted comps stay in this browser only. Always verify sold listings before Fanatics / CGC.
-        </p>
-        <p className="mt-2">
-          Free feeds & refresh docs in <code className="text-[var(--slab)]">README.md</code>.
+          Floor: CGC 9 last sold ≥ raw + grading. Play: also CGC 10/Pristine ≥{' '}
+          {costs.minUpsideMultiple}× investment. Pasted comps stay in this browser only.
         </p>
       </footer>
     </div>
