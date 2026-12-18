@@ -3,7 +3,7 @@ import { Assumptions } from './components/Assumptions'
 import { PlayTable } from './components/PlayTable'
 import { loadPlays } from './data/loadPlays'
 import type { CardPlay, CostAssumptions, GradeLabel } from './data/types'
-import { buildPlayboard, DEFAULT_COSTS, money } from './lib/calculate'
+import { buildPlayboard, DEFAULT_COSTS, money, multiple } from './lib/calculate'
 
 export default function App() {
   const [plays, setPlays] = useState<CardPlay[]>([])
@@ -77,18 +77,19 @@ export default function App() {
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div>
             <h1 className="display text-[clamp(2.6rem,7vw,4.4rem)] leading-[0.95] text-[var(--ink)]">
-              Raw vs CGC — grading plays in one place
+              Low-cost raw → CGC → Fanatics auction
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-              Compare raw market price to CGC 10 / Pristine sold comps, net of grading and fees —
-              without tab-hopping between TCGPlayer and eBay.
+              Hunt cheap raw cards where CGC 9 covers your investment and CGC 10 / Pristine
+              upside is at least {costs.minUpsideMultiple}× — then grade via Fanatics and let
+              them auction.
             </p>
           </div>
 
           <div className="slab-sheen edge-pulse relative overflow-hidden rounded-2xl p-5 text-[var(--paper)]">
             <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[var(--edge)]/20 blur-2xl" />
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--edge-bright)]">
-              Top edge right now
+              Top upside right now
             </p>
             {best ? (
               <>
@@ -101,13 +102,23 @@ export default function App() {
                 </p>
                 <div className="mt-4 flex flex-wrap gap-6">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">Edge</p>
-                    <p className="text-2xl font-semibold tabular-nums">{money(best.edge)}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-white/50">Upside</p>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {multiple(best.upsideMultiple)}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">Raw → graded</p>
+                    <p className="text-[10px] uppercase tracking-wider text-white/50">
+                      Invest → graded
+                    </p>
                     <p className="text-2xl font-semibold tabular-nums">
-                      {money(best.card.rawPrice)} → {money(best.gradedPrice)}
+                      {money(best.investment)} → {money(best.gradedPrice)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-white/50">CGC 9 floor</p>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {best.cgc9SaleCount === 0 ? '—' : money(best.cgc9Value)}
                     </p>
                   </div>
                 </div>
@@ -167,8 +178,9 @@ export default function App() {
       <footer className="border-t border-[var(--line)] pt-6 text-xs leading-relaxed text-[var(--muted)]">
         <p>
           Data source: <span className="text-[var(--ink)]">{sourceLabel}</span>. Sample comps are
-          illustrative — always verify on eBay sold listings before submitting to CGC. Built for
-          GitHub Pages; live feeds can land in <code className="text-[var(--slab)]">public/data/plays.json</code>.
+          illustrative — always verify on eBay sold listings before submitting through Fanatics /
+          CGC. Built for GitHub Pages; live feeds can land in{' '}
+          <code className="text-[var(--slab)]">public/data/plays.json</code>.
         </p>
         <p className="mt-2">
           Client scope questions live in{' '}

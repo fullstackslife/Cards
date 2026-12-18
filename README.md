@@ -1,6 +1,6 @@
 # Slab Edge
 
-Compare **raw card prices** to **CGC 10 / Pristine** eBay sold comps in one place to spot grading plays.
+Find **low-cost raw → CGC → Fanatics auction** grading plays: CGC 9 must cover investment; CGC 10 / Pristine upside should be at least **2×** investment.
 
 Static Vite + React app — deploys to **GitHub Pages** from `main`.
 
@@ -18,6 +18,13 @@ npm run build
 npm run preview
 ```
 
+## Play rules (defaults)
+
+- **Investment** = raw + grading fee ($11) + shipping ($0 default)
+- **Floor OK** when CGC 9 median ≥ investment
+- **Play** when floor OK and graded 10/Pristine median ≥ **2×** investment
+- Auction / marketplace fee % defaults to **0** (editable — set your Fanatics take-rate)
+
 ## GitHub Pages
 
 1. Repo **Settings → Pages → Source**: GitHub Actions
@@ -26,12 +33,12 @@ npm run preview
 
 ## Data
 
-- Bundled sample comps live in `src/data/samplePlays.ts`
+- Bundled sample comps live in `src/data/samplePlays.ts` (includes CGC 9 / 10 / Pristine)
 - Optional feed: `public/data/plays.json` (empty array falls back to samples)
-- Each row links out to eBay sold search so you can verify before submitting to CGC
+- Each row links out to eBay sold search so you can verify before submitting
 
-Live price APIs are not wired yet — see `CLIENT-QUESTIONS.md` for what to ask the client before connecting a feed.
+Live price APIs are not wired yet — see `CLIENT-QUESTIONS.md` for remaining open items before connecting a feed.
 
 ## Client discovery
 
-Send **`CLIENT-QUESTIONS.md`** before locking scope (category, grades, raw source, fees, refresh method).
+Send **`CLIENT-QUESTIONS.md`** before locking remaining scope (category, raw source, Fanatics fee %, refresh method).

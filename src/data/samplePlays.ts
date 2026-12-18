@@ -4,25 +4,76 @@ import type { CardPlay } from './types'
 export const SAMPLE_AS_OF = '2026-03-17'
 export const DATA_MODE: 'sample' | 'live' = 'sample'
 
+/**
+ * Sample bias: low-cost raw with CGC 9 floor coverage and 10/Pristine upside ≥ 2× investment.
+ * Example: $5 raw + $11 grade = $16 investment → CGC 9 ≥ $16, 10/Pristine ≥ $32.
+ */
 export const samplePlays: CardPlay[] = [
   {
-    id: 'sv8-238',
-    name: 'Pikachu ex',
-    set: 'Surging Sparks',
-    number: '238/191',
+    id: 'sv5-215',
+    name: 'Iron Valiant ex',
+    set: 'Paradox Rift',
+    number: '246/182',
     game: 'pokemon',
     language: 'EN',
-    rawPrice: 78,
+    rawPrice: 5,
     rawSource: 'TCGPlayer market (sample)',
     rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 18, soldAt: '2026-03-14', title: 'Iron Valiant ex SIR CGC 9' },
+      { price: 16, soldAt: '2026-03-06', title: 'Paradox Rift Iron Valiant CGC 9' },
+    ],
     cgc10: [
-      { price: 185, soldAt: '2026-03-15', title: 'Pikachu ex 238 CGC 10 Surging Sparks' },
-      { price: 175, soldAt: '2026-03-12', title: 'CGC 10 Pikachu ex SIR Surging Sparks' },
-      { price: 190, soldAt: '2026-03-08', title: 'Pikachu ex #238 CGC Gem Mint 10' },
+      { price: 38, soldAt: '2026-03-15', title: 'Iron Valiant ex SIR CGC 10' },
+      { price: 35, soldAt: '2026-03-08', title: 'Paradox Rift Iron Valiant CGC 10' },
     ],
     pristine: [
-      { price: 310, soldAt: '2026-03-14', title: 'Pikachu ex 238 CGC Pristine 10' },
-      { price: 295, soldAt: '2026-03-05', title: 'Surging Sparks Pikachu ex CGC Pristine' },
+      { price: 70, soldAt: '2026-03-10', title: 'Iron Valiant ex CGC Pristine' },
+    ],
+    notes: 'Client-style low raw: $5 + $11 = $16; CGC 9 covers floor',
+  },
+  {
+    id: 'sv7-167',
+    name: 'Lacey',
+    set: 'Stellar Crown',
+    number: '172/142',
+    game: 'pokemon',
+    language: 'EN',
+    rawPrice: 8,
+    rawSource: 'TCGPlayer market (sample)',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 22, soldAt: '2026-03-12', title: 'Lacey SIR CGC 9 Stellar Crown' },
+      { price: 20, soldAt: '2026-03-04', title: 'Lacey 172 CGC 9' },
+    ],
+    cgc10: [
+      { price: 48, soldAt: '2026-03-13', title: 'Lacey SIR CGC 10 Stellar Crown' },
+      { price: 45, soldAt: '2026-03-06', title: 'Lacey 172 CGC 10' },
+    ],
+    pristine: [
+      { price: 95, soldAt: '2026-03-08', title: 'Lacey CGC Pristine 10' },
+    ],
+  },
+  {
+    id: 'sv8-alt-cheap',
+    name: 'Seismic Toss',
+    set: 'Surging Sparks',
+    number: '170/191',
+    game: 'pokemon',
+    language: 'EN',
+    rawPrice: 4,
+    rawSource: 'TCGPlayer market (sample)',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 14, soldAt: '2026-03-11', title: 'Seismic Toss IR CGC 9' },
+      { price: 15, soldAt: '2026-03-02', title: 'Surging Sparks Seismic Toss CGC 9' },
+    ],
+    cgc10: [
+      { price: 32, soldAt: '2026-03-14', title: 'Seismic Toss IR CGC 10' },
+      { price: 30, soldAt: '2026-03-05', title: 'Seismic Toss 170 CGC 10' },
+    ],
+    pristine: [
+      { price: 58, soldAt: '2026-03-09', title: 'Seismic Toss CGC Pristine' },
     ],
   },
   {
@@ -35,6 +86,10 @@ export const samplePlays: CardPlay[] = [
     rawPrice: 42,
     rawSource: 'TCGPlayer market (sample)',
     rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 55, soldAt: '2026-03-12', title: 'Charizard ex 199 CGC 9' },
+      { price: 52, soldAt: '2026-03-04', title: 'Obsidian Flames Charizard ex CGC 9' },
+    ],
     cgc10: [
       { price: 95, soldAt: '2026-03-16', title: 'Charizard ex 199 CGC 10' },
       { price: 88, soldAt: '2026-03-10', title: 'Obsidian Flames Charizard ex CGC 10' },
@@ -51,17 +106,92 @@ export const samplePlays: CardPlay[] = [
     number: '217/167',
     game: 'pokemon',
     language: 'EN',
-    rawPrice: 55,
+    rawPrice: 18,
     rawSource: 'TCGPlayer market (sample)',
     rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 32, soldAt: '2026-03-10', title: 'Latias ex 217 CGC 9' },
+      { price: 30, soldAt: '2026-03-01', title: 'Twilight Masquerade Latias ex CGC 9' },
+    ],
     cgc10: [
-      { price: 120, soldAt: '2026-03-14', title: 'Latias ex 217 CGC 10' },
-      { price: 115, soldAt: '2026-03-09', title: 'Twilight Masquerade Latias ex CGC 10' },
-      { price: 125, soldAt: '2026-03-03', title: 'Latias ex SIR CGC Gem Mint 10' },
+      { price: 72, soldAt: '2026-03-14', title: 'Latias ex 217 CGC 10' },
+      { price: 68, soldAt: '2026-03-09', title: 'Twilight Masquerade Latias ex CGC 10' },
+      { price: 75, soldAt: '2026-03-03', title: 'Latias ex SIR CGC Gem Mint 10' },
     ],
     pristine: [
-      { price: 210, soldAt: '2026-03-11', title: 'Latias ex CGC Pristine 10' },
+      { price: 130, soldAt: '2026-03-11', title: 'Latias ex CGC Pristine 10' },
     ],
+  },
+  {
+    id: 'sv8-238',
+    name: 'Pikachu ex',
+    set: 'Surging Sparks',
+    number: '238/191',
+    game: 'pokemon',
+    language: 'EN',
+    rawPrice: 78,
+    rawSource: 'TCGPlayer market (sample)',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 95, soldAt: '2026-03-13', title: 'Pikachu ex 238 CGC 9 Surging Sparks' },
+      { price: 90, soldAt: '2026-03-04', title: 'CGC 9 Pikachu ex SIR' },
+    ],
+    cgc10: [
+      { price: 185, soldAt: '2026-03-15', title: 'Pikachu ex 238 CGC 10 Surging Sparks' },
+      { price: 175, soldAt: '2026-03-12', title: 'CGC 10 Pikachu ex SIR Surging Sparks' },
+      { price: 190, soldAt: '2026-03-08', title: 'Pikachu ex #238 CGC Gem Mint 10' },
+    ],
+    pristine: [
+      { price: 310, soldAt: '2026-03-14', title: 'Pikachu ex 238 CGC Pristine 10' },
+      { price: 295, soldAt: '2026-03-05', title: 'Surging Sparks Pikachu ex CGC Pristine' },
+    ],
+  },
+  {
+    id: 'pal-271',
+    name: 'Iono',
+    set: 'Paldea Evolved',
+    number: '254/193',
+    game: 'pokemon',
+    language: 'EN',
+    rawPrice: 12,
+    rawSource: 'TCGPlayer market (sample)',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 28, soldAt: '2026-03-12', title: 'Iono SIR 254 CGC 9' },
+      { price: 25, soldAt: '2026-03-03', title: 'Paldea Evolved Iono CGC 9' },
+    ],
+    cgc10: [
+      { price: 58, soldAt: '2026-03-16', title: 'Iono SIR 254 CGC 10' },
+      { price: 55, soldAt: '2026-03-11', title: 'Paldea Evolved Iono CGC 10' },
+      { price: 62, soldAt: '2026-03-04', title: 'Iono Special Illustration Rare CGC 10' },
+    ],
+    pristine: [
+      { price: 110, soldAt: '2026-03-10', title: 'Iono SIR CGC Pristine 10' },
+      { price: 100, soldAt: '2026-03-02', title: 'CGC Pristine Iono 254/193' },
+    ],
+  },
+  {
+    id: 'floor-fail',
+    name: 'Grafaiai',
+    set: 'Paldea Evolved',
+    number: '210/193',
+    game: 'pokemon',
+    language: 'EN',
+    rawPrice: 22,
+    rawSource: 'TCGPlayer market (sample)',
+    rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 24, soldAt: '2026-03-10', title: 'Grafaiai IR CGC 9' },
+      { price: 22, soldAt: '2026-03-01', title: 'Paldea Evolved Grafaiai CGC 9' },
+    ],
+    cgc10: [
+      { price: 80, soldAt: '2026-03-14', title: 'Grafaiai IR CGC 10' },
+      { price: 75, soldAt: '2026-03-07', title: 'Grafaiai 210 CGC 10' },
+    ],
+    pristine: [
+      { price: 140, soldAt: '2026-03-08', title: 'Grafaiai CGC Pristine' },
+    ],
+    notes: 'Fails floor: CGC 9 (~$23) < investment ($22+$11=$33) despite 10 upside',
   },
   {
     id: 'mew-193',
@@ -73,6 +203,10 @@ export const samplePlays: CardPlay[] = [
     rawPrice: 95,
     rawSource: 'TCGPlayer market (sample)',
     rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 110, soldAt: '2026-03-11', title: 'Mew ex 193 CGC 9 Pokemon 151' },
+      { price: 105, soldAt: '2026-03-02', title: '151 Mew ex SIR CGC 9' },
+    ],
     cgc10: [
       { price: 165, soldAt: '2026-03-15', title: 'Mew ex 193 CGC 10 Pokemon 151' },
       { price: 158, soldAt: '2026-03-07', title: '151 Mew ex SIR CGC 10' },
@@ -81,82 +215,7 @@ export const samplePlays: CardPlay[] = [
       { price: 275, soldAt: '2026-03-12', title: 'Mew ex 193 CGC Pristine' },
       { price: 260, soldAt: '2026-02-28', title: 'Pokemon 151 Mew ex CGC Pristine 10' },
     ],
-  },
-  {
-    id: 'pal-271',
-    name: 'Iono',
-    set: 'Paldea Evolved',
-    number: '254/193',
-    game: 'pokemon',
-    language: 'EN',
-    rawPrice: 68,
-    rawSource: 'TCGPlayer market (sample)',
-    rawAsOf: SAMPLE_AS_OF,
-    cgc10: [
-      { price: 140, soldAt: '2026-03-16', title: 'Iono SIR 254 CGC 10' },
-      { price: 135, soldAt: '2026-03-11', title: 'Paldea Evolved Iono CGC 10' },
-      { price: 145, soldAt: '2026-03-04', title: 'Iono Special Illustration Rare CGC 10' },
-    ],
-    pristine: [
-      { price: 240, soldAt: '2026-03-10', title: 'Iono SIR CGC Pristine 10' },
-      { price: 225, soldAt: '2026-03-02', title: 'CGC Pristine Iono 254/193' },
-    ],
-  },
-  {
-    id: 'sv7-167',
-    name: 'Lacey',
-    set: 'Stellar Crown',
-    number: '172/142',
-    game: 'pokemon',
-    language: 'EN',
-    rawPrice: 28,
-    rawSource: 'TCGPlayer market (sample)',
-    rawAsOf: SAMPLE_AS_OF,
-    cgc10: [
-      { price: 55, soldAt: '2026-03-13', title: 'Lacey SIR CGC 10 Stellar Crown' },
-      { price: 52, soldAt: '2026-03-06', title: 'Lacey 172 CGC 10' },
-    ],
-    pristine: [
-      { price: 95, soldAt: '2026-03-08', title: 'Lacey CGC Pristine 10' },
-    ],
-  },
-  {
-    id: 'neo-4',
-    name: 'Lugia',
-    set: 'Neo Genesis',
-    number: '9/111',
-    game: 'pokemon',
-    language: 'EN',
-    rawPrice: 220,
-    rawSource: 'eBay raw sold median (sample)',
-    rawAsOf: SAMPLE_AS_OF,
-    cgc10: [
-      { price: 410, soldAt: '2026-03-12', title: 'Lugia Neo Genesis Holo CGC 10' },
-      { price: 395, soldAt: '2026-03-01', title: 'Neo Genesis Lugia #9 CGC 10' },
-    ],
-    pristine: [
-      { price: 780, soldAt: '2026-02-20', title: 'Lugia Neo Genesis CGC Pristine 10' },
-    ],
-    notes: 'Vintage — verify unlimited vs 1st edition carefully',
-  },
-  {
-    id: 'base-4',
-    name: 'Charizard',
-    set: 'Base Set',
-    number: '4/102',
-    game: 'pokemon',
-    language: 'EN',
-    rawPrice: 450,
-    rawSource: 'eBay raw sold median (sample)',
-    rawAsOf: SAMPLE_AS_OF,
-    cgc10: [
-      { price: 1200, soldAt: '2026-03-09', title: 'Base Set Charizard Unlimited CGC 10' },
-      { price: 1150, soldAt: '2026-02-25', title: 'Charizard 4/102 CGC 10 Base Set' },
-    ],
-    pristine: [
-      { price: 2800, soldAt: '2026-01-18', title: 'Base Set Charizard CGC Pristine (sample sparse)' },
-    ],
-    notes: 'Pristine comps are thin — treat as directional',
+    notes: 'CGC 10 upside thin vs 2× investment; Pristine may still clear',
   },
   {
     id: 'jp-sv8a-220',
@@ -165,34 +224,20 @@ export const samplePlays: CardPlay[] = [
     number: '220/187',
     game: 'pokemon',
     language: 'JP',
-    rawPrice: 110,
+    rawPrice: 15,
     rawSource: 'Japanese market approx (sample)',
     rawAsOf: SAMPLE_AS_OF,
+    cgc9: [
+      { price: 28, soldAt: '2026-03-12', title: 'JP Pikachu SAR CGC 9' },
+      { price: 26, soldAt: '2026-03-04', title: 'Pikachu 220/187 Japanese CGC 9' },
+    ],
     cgc10: [
-      { price: 240, soldAt: '2026-03-14', title: 'JP Pikachu SAR CGC 10 Terastal Festival' },
-      { price: 230, soldAt: '2026-03-07', title: 'Pikachu 220/187 Japanese CGC 10' },
+      { price: 65, soldAt: '2026-03-14', title: 'JP Pikachu SAR CGC 10 Terastal Festival' },
+      { price: 60, soldAt: '2026-03-07', title: 'Pikachu 220/187 Japanese CGC 10' },
     ],
     pristine: [
-      { price: 420, soldAt: '2026-03-11', title: 'JP Pikachu SAR CGC Pristine 10' },
-      { price: 400, soldAt: '2026-03-03', title: 'Terastal Festival Pikachu CGC Pristine' },
-    ],
-  },
-  {
-    id: 'sv5-215',
-    name: 'Iron Valiant ex',
-    set: 'Paradox Rift',
-    number: '246/182',
-    game: 'pokemon',
-    language: 'EN',
-    rawPrice: 18,
-    rawSource: 'TCGPlayer market (sample)',
-    rawAsOf: SAMPLE_AS_OF,
-    cgc10: [
-      { price: 38, soldAt: '2026-03-15', title: 'Iron Valiant ex SIR CGC 10' },
-      { price: 35, soldAt: '2026-03-08', title: 'Paradox Rift Iron Valiant CGC 10' },
-    ],
-    pristine: [
-      { price: 70, soldAt: '2026-03-10', title: 'Iron Valiant ex CGC Pristine' },
+      { price: 120, soldAt: '2026-03-11', title: 'JP Pikachu SAR CGC Pristine 10' },
+      { price: 110, soldAt: '2026-03-03', title: 'Terastal Festival Pikachu CGC Pristine' },
     ],
   },
 ]

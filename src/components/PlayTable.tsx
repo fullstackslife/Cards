@@ -1,5 +1,5 @@
 import type { PlayMetrics } from '../data/types'
-import { money, pct } from '../lib/calculate'
+import { money, multiple, pct } from '../lib/calculate'
 import { ebaySoldSearchUrl, queryForCard } from '../lib/ebaySearch'
 
 interface Props {
@@ -15,7 +15,7 @@ export function PlayTable({ rows, playsOnly }: Props) {
       <div className="rounded-2xl border border-dashed border-[var(--line)] bg-white/40 px-6 py-16 text-center">
         <p className="display text-3xl text-[var(--slab)]">No plays match</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Loosen min edge / ROI, or clear the “plays only” filter.
+          Loosen min upside multiple, confirm CGC 9 floor comps, or clear “plays only.”
         </p>
       </div>
     )
@@ -24,17 +24,17 @@ export function PlayTable({ rows, playsOnly }: Props) {
   return (
     <div className="rise rise-delay-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white/55 backdrop-blur-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line)] text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
               <th className="px-4 py-3 font-medium">Card</th>
               <th className="px-4 py-3 font-medium">Grade</th>
               <th className="px-4 py-3 font-medium">Raw</th>
+              <th className="px-4 py-3 font-medium">Investment</th>
+              <th className="px-4 py-3 font-medium">CGC 9 floor</th>
               <th className="px-4 py-3 font-medium">Graded*</th>
-              <th className="px-4 py-3 font-medium">All-in</th>
+              <th className="px-4 py-3 font-medium">Upside</th>
               <th className="px-4 py-3 font-medium">Edge</th>
-              <th className="px-4 py-3 font-medium">ROI</th>
-              <th className="px-4 py-3 font-medium">Comps</th>
               <th className="px-4 py-3 font-medium">Verify</th>
             </tr>
           </thead>
@@ -49,7 +49,9 @@ export function PlayTable({ rows, playsOnly }: Props) {
               return (
                 <tr
                   key={`${row.card.id}-${row.grade}`}
-                  className="border-b border-[var(--line)] transition-colors hover:bg-[var(--slab)]/[0.04]"
+                  className={`border-b border-[var(--line)] transition-colors hover:bg-[var(--slab)]/[0.04] ${
+                    row.isPlay ? 'bg-[var(--edge)]/[0.08]' : ''
+                  }`}
                   style={{ animationDelay: `${0.03 * i}s` }}
                 >
                   <td className="px-4 py-3.5">
@@ -74,20 +76,38 @@ export function PlayTable({ rows, playsOnly }: Props) {
                     </span>
                   </td>
                   <td className="px-4 py-3.5 tabular-nums">{money(row.card.rawPrice)}</td>
+                  <td className="px-4 py-3.5 tabular-nums text-[var(--muted)]">
+                    {money(row.investment)}
+                  </td>
+                  <td className="px-4 py-3.5">
+                    {row.cgc9SaleCount === 0 ? (
+                      <span className="text-xs text-[var(--danger)]">No CGC 9 comps</span>
+                    ) : (
+                      <>
+                        <div className="tabular-nums">{money(row.cgc9Value)}</div>
+                        <div
+                          className={`text-[11px] font-medium ${
+                            row.floorOk ? 'text-[var(--slab)]' : 'text-[var(--danger)]'
+                          }`}
+                        >
+                          {row.floorOk ? 'Floor OK' : 'Below investment'}
+                        </div>
+                      </>
+                    )}
+                  </td>
                   <td className="px-4 py-3.5 tabular-nums">
                     <div>{money(row.gradedPrice)}</div>
-                    <div className="text-[11px] text-[var(--muted)]">median · {row.lastSoldAt}</div>
-                  </td>
-                  <td className="px-4 py-3.5 tabular-nums text-[var(--muted)]">
-                    {money(row.allInCost)}
+                    <div className="text-[11px] text-[var(--muted)]">
+                      median · {row.gradedSaleCount} comps · {row.lastSoldAt}
+                    </div>
                   </td>
                   <td className="px-4 py-3.5">
                     <span
                       className={`tabular-nums font-semibold ${
-                        row.edge >= 0 ? 'text-[var(--slab)]' : 'text-[var(--danger)]'
+                        row.upsideMultiple >= 2 ? 'text-[var(--slab)]' : 'text-[var(--muted)]'
                       }`}
                     >
-                      {money(row.edge)}
+                      {multiple(row.upsideMultiple)}
                     </span>
                     {row.isPlay && (
                       <span className="ml-2 inline-flex rounded-sm bg-[var(--edge)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink)]">
@@ -95,15 +115,15 @@ export function PlayTable({ rows, playsOnly }: Props) {
                       </span>
                     )}
                   </td>
-                  <td
-                    className={`px-4 py-3.5 tabular-nums font-medium ${
-                      row.roiPct >= 0 ? 'text-[var(--slab)]' : 'text-[var(--danger)]'
-                    }`}
-                  >
-                    {pct(row.roiPct)}
-                  </td>
-                  <td className="px-4 py-3.5 tabular-nums text-[var(--muted)]">
-                    {row.gradedSaleCount}
+                  <td className="px-4 py-3.5">
+                    <div
+                      className={`tabular-nums font-medium ${
+                        row.edge >= 0 ? 'text-[var(--slab)]' : 'text-[var(--danger)]'
+                      }`}
+                    >
+                      {money(row.edge)}
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)]">{pct(row.roiPct)} ROI</div>
                   </td>
                   <td className="px-4 py-3.5">
                     <a
@@ -122,8 +142,9 @@ export function PlayTable({ rows, playsOnly }: Props) {
         </table>
       </div>
       <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">
-        *Graded price is the median of recent sample sold comps, not a live last-sold pull until a
-        data feed is connected.
+        *Graded price is the median of recent sample sold comps. Play = CGC 9 ≥ investment and
+        graded median ≥ min upside × investment. Edge/ROI are informational after optional auction
+        fees.
       </p>
     </div>
   )

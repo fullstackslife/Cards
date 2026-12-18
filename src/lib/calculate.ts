@@ -1,11 +1,16 @@
 import type { CardPlay, CostAssumptions, GradeLabel, PlayMetrics, SoldComp } from '../data/types'
 
+/**
+ * Fanatics → CGC → auction defaults.
+ * Investment = raw + gradingFee + shipping.
+ * Floor: CGC 9 median ≥ investment.
+ * Upside: CGC 10 / Pristine median ≥ minUpsideMultiple × investment.
+ */
 export const DEFAULT_COSTS: CostAssumptions = {
-  gradingFee: 25,
-  shipping: 18,
-  marketplaceFeePct: 13.25,
-  minEdge: 25,
-  minRoiPct: 20,
+  gradingFee: 11,
+  shipping: 0,
+  marketplaceFeePct: 0,
+  minUpsideMultiple: 2,
   minGradedSales: 1,
 }
 
@@ -22,6 +27,10 @@ function compsForGrade(card: CardPlay, grade: GradeLabel): SoldComp[] {
   return grade === 'CGC 10' ? card.cgc10 : card.pristine
 }
 
+export function investmentFor(card: CardPlay, costs: CostAssumptions): number {
+  return card.rawPrice + costs.gradingFee + costs.shipping
+}
+
 export function metricsFor(
   card: CardPlay,
   grade: GradeLabel,
@@ -32,15 +41,19 @@ export function metricsFor(
 
   const gradedPrice = median(comps.map((c) => c.price))
   const lastSoldAt = [...comps].sort((a, b) => b.soldAt.localeCompare(a.soldAt))[0].soldAt
-  const allInCost = card.rawPrice + costs.gradingFee + costs.shipping
+  const investment = investmentFor(card, costs)
+  const cgc9Value = median(card.cgc9.map((c) => c.price))
+  const cgc9SaleCount = card.cgc9.length
+  const floorOk = cgc9SaleCount > 0 && cgc9Value >= investment
+  const upsideMultiple = investment > 0 ? gradedPrice / investment : 0
   const feesOnSale = gradedPrice * (costs.marketplaceFeePct / 100)
   const netProceeds = gradedPrice - feesOnSale
-  const edge = netProceeds - allInCost
-  const roiPct = allInCost > 0 ? (edge / allInCost) * 100 : 0
+  const edge = netProceeds - investment
+  const roiPct = investment > 0 ? (edge / investment) * 100 : 0
   const isPlay =
     comps.length >= costs.minGradedSales &&
-    edge >= costs.minEdge &&
-    roiPct >= costs.minRoiPct
+    floorOk &&
+    upsideMultiple >= costs.minUpsideMultiple
 
   return {
     card,
@@ -48,7 +61,11 @@ export function metricsFor(
     gradedPrice,
     gradedSaleCount: comps.length,
     lastSoldAt,
-    allInCost,
+    investment,
+    cgc9Value,
+    cgc9SaleCount,
+    floorOk,
+    upsideMultiple,
     feesOnSale,
     netProceeds,
     edge,
@@ -69,7 +86,10 @@ export function buildPlayboard(
       if (m) rows.push(m)
     }
   }
-  return rows.sort((a, b) => b.edge - a.edge)
+  return rows.sort((a, b) => {
+    if (a.isPlay !== b.isPlay) return a.isPlay ? -1 : 1
+    return b.upsideMultiple - a.upsideMultiple
+  })
 }
 
 export function money(n: number): string {
@@ -85,4 +105,8 @@ export function money(n: number): string {
 export function pct(n: number): string {
   const sign = n < 0 ? '−' : ''
   return `${sign}${Math.abs(n).toFixed(0)}%`
+}
+
+export function multiple(n: number): string {
+  return `${n.toFixed(1)}×`
 }

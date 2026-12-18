@@ -17,17 +17,25 @@ export interface CardPlay {
   rawPrice: number
   rawSource: string
   rawAsOf: string
+  /** Floor comps — CGC 9 median must cover investment. */
+  cgc9: SoldComp[]
   cgc10: SoldComp[]
   pristine: SoldComp[]
   notes?: string
 }
 
 export interface CostAssumptions {
+  /** Per-card CGC grading via Fanatics (default $11). */
   gradingFee: number
+  /** Extra shipping; Fanatics auction path often $0 — editable. */
   shipping: number
+  /**
+   * Auction / marketplace fee % after grade (Fanatics).
+   * Default 0 — set your real take-rate; we do not invent one.
+   */
   marketplaceFeePct: number
-  minEdge: number
-  minRoiPct: number
+  /** Graded 10/Pristine median must be ≥ this × investment (default 2). */
+  minUpsideMultiple: number
   minGradedSales: number
 }
 
@@ -37,10 +45,19 @@ export interface PlayMetrics {
   gradedPrice: number
   gradedSaleCount: number
   lastSoldAt: string
-  allInCost: number
+  /** raw + grading fee + shipping */
+  investment: number
+  cgc9Value: number
+  cgc9SaleCount: number
+  /** cgc9Value >= investment */
+  floorOk: boolean
+  /** gradedPrice / investment */
+  upsideMultiple: number
   feesOnSale: number
   netProceeds: number
+  /** netProceeds − investment (informational) */
   edge: number
   roiPct: number
+  /** floorOk AND upsideMultiple >= minUpsideMultiple (and enough comps) */
   isPlay: boolean
 }

@@ -13,6 +13,7 @@ function Field({
   min,
   max,
   step,
+  hint,
 }: {
   label: string
   value: number
@@ -21,6 +22,7 @@ function Field({
   min: number
   max: number
   step: number
+  hint?: string
 }) {
   return (
     <label className="flex flex-col gap-1.5">
@@ -39,6 +41,7 @@ function Field({
         />
         <span className="text-xs text-[var(--muted)]">{suffix}</span>
       </div>
+      {hint ? <span className="text-[11px] leading-snug text-[var(--muted)]">{hint}</span> : null}
     </label>
   )
 }
@@ -51,9 +54,10 @@ export function Assumptions({ costs, onChange }: Props) {
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h2 className="display text-2xl text-[var(--slab)]">Cost assumptions</h2>
-          <p className="mt-1 max-w-md text-sm text-[var(--muted)]">
-            Edge = graded net proceeds − (raw + grading + shipping). Tune to your real CGC tier
-            and selling fees.
+          <p className="mt-1 max-w-xl text-sm text-[var(--muted)]">
+            Fanatics path: buy raw → send to grade with CGC → auction. Investment = raw + grading
+            fee + shipping. A play needs CGC 9 ≥ investment (floor) and 10/Pristine ≥{' '}
+            {costs.minUpsideMultiple}× investment (upside).
           </p>
         </div>
       </div>
@@ -66,42 +70,37 @@ export function Assumptions({ costs, onChange }: Props) {
           max={200}
           step={1}
           onChange={(gradingFee) => set({ gradingFee })}
+          hint="Default $11 (CGC via Fanatics)."
         />
         <Field
-          label="Ship round-trip"
+          label="Extra shipping"
           value={costs.shipping}
           suffix="USD"
           min={0}
           max={100}
           step={1}
           onChange={(shipping) => set({ shipping })}
+          hint="Default $0 — Fanatics often handles the auction path; add postage if you pay it."
         />
         <Field
-          label="Marketplace fee"
+          label="Auction / marketplace fee"
           value={costs.marketplaceFeePct}
           suffix="%"
           min={0}
           max={30}
           step={0.25}
           onChange={(marketplaceFeePct) => set({ marketplaceFeePct })}
+          hint="Default 0% — enter your Fanatics take-rate if known; we don’t invent one."
         />
         <Field
-          label="Min edge"
-          value={costs.minEdge}
-          suffix="USD"
-          min={0}
-          max={500}
-          step={5}
-          onChange={(minEdge) => set({ minEdge })}
-        />
-        <Field
-          label="Min ROI"
-          value={costs.minRoiPct}
-          suffix="%"
-          min={0}
-          max={200}
-          step={5}
-          onChange={(minRoiPct) => set({ minRoiPct })}
+          label="Min upside multiple"
+          value={costs.minUpsideMultiple}
+          suffix="× inv."
+          min={1}
+          max={10}
+          step={0.25}
+          onChange={(minUpsideMultiple) => set({ minUpsideMultiple })}
+          hint="CGC 10 / Pristine median ÷ investment (default 2×)."
         />
         <Field
           label="Min graded sales"
@@ -111,6 +110,7 @@ export function Assumptions({ costs, onChange }: Props) {
           max={20}
           step={1}
           onChange={(minGradedSales) => set({ minGradedSales })}
+          hint="Minimum 10/Pristine sold comps to flag a play."
         />
       </div>
     </section>

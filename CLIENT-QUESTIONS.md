@@ -13,11 +13,10 @@ Please answer these so we can build the right first version (static site on GitH
 
 ## 2. Grades & comps
 
-4. Target graded comps for v1:
-   - CGC 10 only
-   - CGC Pristine only
-   - Both CGC 10 and Pristine (side by side)
-   - Also PSA 10 / BGS Black Label later?
+4. Target graded comps for v1: **PARTIALLY ANSWERED**
+   - Floor comps: **CGC 9** (required for safety filter)
+   - Upside comps: **Both CGC 10 and Pristine** (side by side)
+   - Also PSA 10 / BGS Black Label later? **still open**
 5. For “last sold,” do you mean:
    - Most recent single sold listing
    - Average of last N sold (e.g. 5 / 10 / 30 days)
@@ -36,15 +35,17 @@ Please answer these so we can build the right first version (static site on GitH
 
 ## 4. What counts as a “grading play”
 
-10. Formula preference:
-    - Graded sale − raw − grading fee − shipping − marketplace fees = edge
-    - Something else?
-11. Default cost assumptions to bake in (editable later is fine):
-    - CGC grading fee per card?
-    - Shipping to/from grader?
-    - eBay / marketplace fee %?
-    - Minimum edge $ and/or ROI % to flag a play?
-12. Liquidity rule: ignore cards with fewer than X graded sales in the last Y days?
+10. Formula preference: **ANSWERED (Fanatics → CGC → auction)**
+    - Investment = raw + grading fee + shipping
+    - Floor: CGC 9 value ≥ investment (safety)
+    - Upside: CGC 10 and/or Pristine ≥ minUpsideMultiple × investment (default 2×)
+    - Edge/ROI still shown after optional auction fees, but “Play” uses floor + upside
+11. Default cost assumptions: **PARTIALLY ANSWERED**
+    - CGC grading fee: **$11** (default)
+    - Shipping: **default $0** (editable; Fanatics often handles auction path)
+    - Marketplace / Fanatics auction fee %: **still open** — UI defaults to 0%, editable; enter real take-rate when known
+    - Min upside multiple: **2×** (default); min edge/ROI no longer required for Play flag
+12. Liquidity rule: ignore cards with fewer than X graded sales in the last Y days? **still open** (v1 default: ≥1 graded 10/Pristine comp)
 
 ## 5. How they’ll use it day to day
 
@@ -83,3 +84,15 @@ GitHub Pages is static (no live server). Live prices need a feed we refresh some
 23. Grading queue ETA / turnaround time in the edge calc?
 24. Population / census awareness (scarce Pristine vs common CGC 10)?
 25. “Already graded elsewhere” conversion plays (PSA 9 → CGC crossover)?
+
+## Clarified economics (2026-03)
+
+Workflow: buy low-cost raw → send to Fanatics to grade with CGC → Fanatics auctions.
+
+| Input | Default | Notes |
+|-------|---------|--------|
+| Grading fee | $11 | Editable |
+| Shipping | $0 | Editable; add if you pay postage separately |
+| Auction fee % | 0% | Editable — real Fanatics % still needed |
+| Floor | CGC 9 ≥ investment | Investment = raw + fee + shipping |
+| Upside | graded ÷ investment ≥ 2 | For CGC 10 and/or Pristine |
